@@ -1,4 +1,4 @@
-import React, { useEffect, useState, useCallback } from 'react';
+import React, { useEffect, useState, useCallback, useRef } from 'react';
 import { useWalletStore } from '../store/walletStore';
 import {
   getPlatformStats,
@@ -17,6 +17,8 @@ export const Dashboard: React.FC = () => {
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('freelancer');
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const headerMenuRef = useRef<HTMLDivElement>(null);
 
   const config = getContractConfig();
 
@@ -37,6 +39,90 @@ export const Dashboard: React.FC = () => {
     loadStats();
   }, [loadStats]);
 
+  useEffect(() => {
+    if (!mobileMenuOpen) return;
+
+    const handlePointerDown = (event: MouseEvent | TouchEvent) => {
+      if (
+        headerMenuRef.current &&
+        !headerMenuRef.current.contains(event.target as Node)
+      ) {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === 'Escape') {
+        setMobileMenuOpen(false);
+      }
+    };
+
+    document.addEventListener('mousedown', handlePointerDown);
+    document.addEventListener('touchstart', handlePointerDown);
+    document.addEventListener('keydown', handleKeyDown);
+
+    return () => {
+      document.removeEventListener('mousedown', handlePointerDown);
+      document.removeEventListener('touchstart', handlePointerDown);
+      document.removeEventListener('keydown', handleKeyDown);
+    };
+  }, [mobileMenuOpen]);
+
+  const selectTab = (tab: Tab) => {
+    setActiveTab(tab);
+    setMobileMenuOpen(false);
+  };
+
+  const tabButtons = (
+    <>
+      <button
+        role="tab"
+        className={`tab-btn ${activeTab === 'freelancer' ? 'tab-btn--active' : ''}`}
+        onClick={() => selectTab('freelancer')}
+        aria-selected={activeTab === 'freelancer'}
+        aria-controls="freelancer-panel"
+        id="freelancer-tab"
+      >
+        🧑‍💻 As Freelancer
+      </button>
+      <button
+        role="tab"
+        className={`tab-btn ${activeTab === 'client' ? 'tab-btn--active' : ''}`}
+        onClick={() => selectTab('client')}
+        aria-selected={activeTab === 'client'}
+        aria-controls="client-panel"
+        id="client-tab"
+      >
+        🏢 As Client
+      </button>
+    </>
+  );
+
+  const mobileTabButtons = (
+    <>
+      <button
+        role="tab"
+        className={`tab-btn ${activeTab === 'freelancer' ? 'tab-btn--active' : ''}`}
+        onClick={() => selectTab('freelancer')}
+        aria-selected={activeTab === 'freelancer'}
+        aria-controls="freelancer-panel"
+        id="mobile-freelancer-tab"
+      >
+        🧑‍💻 As Freelancer
+      </button>
+      <button
+        role="tab"
+        className={`tab-btn ${activeTab === 'client' ? 'tab-btn--active' : ''}`}
+        onClick={() => selectTab('client')}
+        aria-selected={activeTab === 'client'}
+        aria-controls="client-panel"
+        id="mobile-client-tab"
+      >
+        🏢 As Client
+      </button>
+    </>
+  );
+
   return (
     <div className="dashboard">
       {/* Header */}
@@ -46,7 +132,41 @@ export const Dashboard: React.FC = () => {
           <h1 className="brand-title">Soroban Invoice</h1>
           <span className="brand-tagline">Decentralized Billing on Stellar</span>
         </div>
-        <WalletButton />
+        <div className="dashboard__header-actions" ref={headerMenuRef}>
+          <div className="dashboard__desktop-wallet">
+            <WalletButton />
+          </div>
+          <button
+            type="button"
+            className="dashboard__menu-toggle"
+            aria-label={mobileMenuOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-controls="dashboard-mobile-menu"
+            aria-expanded={mobileMenuOpen}
+            onClick={() => setMobileMenuOpen((open) => !open)}
+          >
+            <span aria-hidden="true">{mobileMenuOpen ? '×' : '☰'}</span>
+          </button>
+          {mobileMenuOpen && (
+            <nav
+              id="dashboard-mobile-menu"
+              className="dashboard__mobile-menu"
+              aria-label="Mobile navigation"
+            >
+              {isConnected && (
+                <div
+                  className="dashboard__mobile-tabs"
+                  role="tablist"
+                  aria-label="Invoice views"
+                >
+                  {mobileTabButtons}
+                </div>
+              )}
+              <div className="dashboard__mobile-wallet">
+                <WalletButton />
+              </div>
+            </nav>
+          )}
+        </div>
       </header>
 
       {/* Platform stats */}
@@ -111,26 +231,7 @@ export const Dashboard: React.FC = () => {
         <section className="dashboard__content">
           {/* Tabs */}
           <div className="dashboard__tabs" role="tablist" aria-label="Invoice views">
-            <button
-              role="tab"
-              className={`tab-btn ${activeTab === 'freelancer' ? 'tab-btn--active' : ''}`}
-              onClick={() => setActiveTab('freelancer')}
-              aria-selected={activeTab === 'freelancer'}
-              aria-controls="freelancer-panel"
-              id="freelancer-tab"
-            >
-              🧑‍💻 As Freelancer
-            </button>
-            <button
-              role="tab"
-              className={`tab-btn ${activeTab === 'client' ? 'tab-btn--active' : ''}`}
-              onClick={() => setActiveTab('client')}
-              aria-selected={activeTab === 'client'}
-              aria-controls="client-panel"
-              id="client-tab"
-            >
-              🏢 As Client
-            </button>
+            {tabButtons}
           </div>
 
           {/* Tab panels */}
