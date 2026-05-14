@@ -35,7 +35,7 @@ async function buildAndSubmit(
   config: ContractConfig,
   walletAddress: string,
   operation: xdr.Operation
-): Promise<SorobanRpc.Api.GetTransactionResponse> {
+): Promise<SorobanRpc.Api.GetSuccessfulTransactionResponse> {
   const server = getServer(config);
   const account = await server.getAccount(walletAddress);
 
@@ -84,7 +84,7 @@ async function buildAndSubmit(
     throw new Error(`Transaction did not succeed: ${getResult.status}`);
   }
 
-  return getResult;
+  return getResult as SorobanRpc.Api.GetSuccessfulTransactionResponse;
 }
 
 async function simulateAndRead<T>(
@@ -274,6 +274,47 @@ export async function fundInvoice(
     'fund_invoice',
     nativeToScVal(invoiceId, { type: 'u64' })
   );
+  await buildAndSubmit(config, walletAddress, op);
+}
+
+export async function getTokenAllowance(
+  config: ContractConfig,
+  tokenAddress: string,
+  ownerAddress: string,
+  spenderAddress: string
+): Promise<bigint> {
+  const tokenContract = new Contract(tokenAddress);
+  const op = tokenContract.call(
+    'allowance',
+    Address.fromString(ownerAddress).toScVal(),
+    Address.fromString(spenderAddress).toScVal()
+  );
+
+  return simulateAndRead(config, op, (val) => {
+    const native = scValToNative(val);
+    return BigInt(native as string | number);
+  });
+}
+
+export async function approveTokenAllowance(
+  config: ContractConfig,
+  walletAddress: string,
+  tokenAddress: string,
+  spenderAddress: string,
+  amount: bigint
+): Promise<void> {
+  const server = getServer(config);
+  const latestLedger = await server.getLatestLedger();
+  const expirationLedger = latestLedger.sequence + 120_000;
+  const tokenContract = new Contract(tokenAddress);
+  const op = tokenContract.call(
+    'approve',
+    Address.fromString(walletAddress).toScVal(),
+    Address.fromString(spenderAddress).toScVal(),
+    nativeToScVal(amount, { type: 'i128' }),
+    nativeToScVal(expirationLedger, { type: 'u32' })
+  );
+
   await buildAndSubmit(config, walletAddress, op);
 }
 

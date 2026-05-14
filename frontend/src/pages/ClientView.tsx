@@ -5,6 +5,8 @@ import {
   getClientInvoices,
   getInvoice,
   fundInvoice,
+  getTokenAllowance,
+  approveTokenAllowance,
   approveInvoice,
   approveMilestone,
   cancelInvoice,
@@ -21,6 +23,8 @@ interface ClientViewProps {
 }
 
 type StatusFilter = 'all' | InvoiceStatus;
+type FundApprovalStatus = 'checking' | 'needs-approval' | 'sufficient' | 'unknown';
+type FundingStatus = 'checking' | 'approving' | 'approved' | 'funding';
 
 export const ClientView: React.FC<ClientViewProps> = ({
   walletAddress,
@@ -31,8 +35,58 @@ export const ClientView: React.FC<ClientViewProps> = ({
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [error, setError] = useState<string | null>(null);
+  const [fundApprovalStatuses, setFundApprovalStatuses] = useState<
+    Record<string, FundApprovalStatus>
+  >({});
+  const [fundingStatuses, setFundingStatuses] = useState<
+    Record<string, FundingStatus | null>
+  >({});
 
   const adminAddress = import.meta.env.VITE_ADMIN_ADDRESS ?? '';
+
+  const refreshFundApprovalStatuses = useCallback(async (items: InvoiceSummary[]) => {
+    if (!config.contractId) return;
+
+    const draftInvoices = items.filter(
+      ({ invoice }) => invoice.status === InvoiceStatus.Draft
+    );
+    if (draftInvoices.length === 0) return;
+
+    const checking = draftInvoices.reduce<Record<string, FundApprovalStatus>>(
+      (acc, { invoice }) => {
+        acc[invoice.id.toString()] = 'checking';
+        return acc;
+      },
+      {}
+    );
+    setFundApprovalStatuses((prev) => ({ ...prev, ...checking }));
+
+    const results = await Promise.all(
+      draftInvoices.map(async ({ invoice }) => {
+        const key = invoice.id.toString();
+        try {
+          const allowance = await getTokenAllowance(
+            config,
+            invoice.token,
+            walletAddress,
+            config.contractId
+          );
+          return [
+            key,
+            allowance >= invoice.totalAmount ? 'sufficient' : 'needs-approval',
+          ] as const;
+        } catch (err) {
+          console.error(err);
+          return [key, 'unknown'] as const;
+        }
+      })
+    );
+
+    setFundApprovalStatuses((prev) => ({
+      ...prev,
+      ...Object.fromEntries(results),
+    }));
+  }, [config, walletAddress]);
 
   const loadInvoices = useCallback(async () => {
     if (!config.contractId) return;
@@ -41,13 +95,15 @@ export const ClientView: React.FC<ClientViewProps> = ({
     try {
       const ids = await getClientInvoices(config, walletAddress);
       const loaded = await Promise.all(ids.map((id) => getInvoice(config, id)));
-      setSummaries(loaded.reverse());
+      const ordered = loaded.reverse();
+      setSummaries(ordered);
+      await refreshFundApprovalStatuses(ordered);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to load invoices');
     } finally {
       setLoading(false);
     }
-  }, [config, walletAddress]);
+  }, [config, walletAddress, refreshFundApprovalStatuses]);
 
   useEffect(() => {
     loadInvoices();
@@ -62,8 +118,39 @@ export const ClientView: React.FC<ClientViewProps> = ({
 
     return {
       onFund: async () => {
-        await fundInvoice(config, walletAddress, id);
-        await refresh();
+        const key = id.toString();
+        try {
+          setFundingStatuses((prev) => ({ ...prev, [key]: 'checking' }));
+          const allowance = await getTokenAllowance(
+            config,
+            summary.invoice.token,
+            walletAddress,
+            config.contractId
+          );
+
+          if (allowance < summary.invoice.totalAmount) {
+            setFundApprovalStatuses((prev) => ({ ...prev, [key]: 'needs-approval' }));
+            setFundingStatuses((prev) => ({ ...prev, [key]: 'approving' }));
+            await approveTokenAllowance(
+              config,
+              walletAddress,
+              summary.invoice.token,
+              config.contractId,
+              summary.invoice.totalAmount
+            );
+            setFundApprovalStatuses((prev) => ({ ...prev, [key]: 'sufficient' }));
+            setFundingStatuses((prev) => ({ ...prev, [key]: 'approved' }));
+            await new Promise((resolve) => setTimeout(resolve, 700));
+          } else {
+            setFundApprovalStatuses((prev) => ({ ...prev, [key]: 'sufficient' }));
+          }
+
+          setFundingStatuses((prev) => ({ ...prev, [key]: 'funding' }));
+          await fundInvoice(config, walletAddress, id);
+          await refresh();
+        } finally {
+          setFundingStatuses((prev) => ({ ...prev, [key]: null }));
+        }
       },
       onApprove: async () => {
         await approveInvoice(config, walletAddress, id);
@@ -170,6 +257,10 @@ export const ClientView: React.FC<ClientViewProps> = ({
                 summary={summary}
                 walletAddress={walletAddress}
                 adminAddress={adminAddress}
+                fundApprovalStatus={
+                  fundApprovalStatuses[summary.invoice.id.toString()] ?? 'unknown'
+                }
+                fundingStatus={fundingStatuses[summary.invoice.id.toString()] ?? null}
                 {...handlers}
               />
             );
