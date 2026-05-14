@@ -1,0 +1,45 @@
+name: Contract Tests
+
+on:
+  push:
+    branches: [main, master]
+    paths:
+      - 'contract/**'
+      - '.github/workflows/contract-tests.yml'
+  pull_request:
+    paths:
+      - 'contract/**'
+      - '.github/workflows/contract-tests.yml'
+
+jobs:
+  test:
+    name: Run Soroban Contract Tests
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+
+      - name: Cache Cargo registry
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            contract/target
+          key: ${{ runner.os }}-cargo-${{ hashFiles('contract/Cargo.lock') }}
+          restore-keys: |
+            ${{ runner.os }}-cargo-
+
+      - name: Run contract tests
+        working-directory: contract
+        run: cargo test --verbose
+
+      - name: Build WASM (release)
+        working-directory: contract
+        run: cargo build --target wasm32-unknown-unknown --release
