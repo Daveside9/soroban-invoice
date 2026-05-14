@@ -11,6 +11,8 @@ interface InvoiceCardProps {
   walletAddress: string | null;
   adminAddress?: string;
   onFund?: () => Promise<void>;
+  fundApprovalStatus?: 'checking' | 'needs-approval' | 'sufficient' | 'unknown';
+  fundingStatus?: 'checking' | 'approving' | 'approved' | 'funding' | null;
   onStartWork?: () => Promise<void>;
   onSubmitWork?: () => Promise<void>;
   onApprove?: () => Promise<void>;
@@ -27,6 +29,8 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
   walletAddress,
   adminAddress,
   onFund,
+  fundApprovalStatus,
+  fundingStatus,
   onStartWork,
   onSubmitWork,
   onApprove,
@@ -68,6 +72,19 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
       setLoading(null);
     }
   };
+
+  const getFundLabel = () => {
+    if (fundingStatus === 'checking') return 'Checking Allowance...';
+    if (fundingStatus === 'approving') return 'Approving USDC...';
+    if (fundingStatus === 'approved') return 'Approved';
+    if (fundingStatus === 'funding') return 'Funding...';
+    if (fundApprovalStatus === 'checking') return 'Checking Allowance...';
+    if (fundApprovalStatus === 'needs-approval') return 'Approve USDC';
+    if (loading === 'fund') return 'Funding...';
+    return 'Fund Invoice';
+  };
+
+  const fundDisabled = loading === 'fund' || fundingStatus != null || fundApprovalStatus === 'checking';
 
   const handleRaiseDispute = async () => {
     if (!disputeReason.trim() || !onRaiseDispute) return;
@@ -216,9 +233,9 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
           <button
             className="btn-primary"
             onClick={() => wrap('fund', onFund)}
-            disabled={loading === 'fund'}
+            disabled={fundDisabled}
           >
-            {loading === 'fund' ? 'Funding…' : 'Fund Invoice'}
+            {getFundLabel()}
           </button>
         )}
         {isClient && invoice.status === InvoiceStatus.UnderReview && onApprove && (

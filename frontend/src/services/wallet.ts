@@ -1,9 +1,9 @@
 import {
   isConnected,
-  getAddress,
+  getPublicKey,
   signTransaction,
   requestAccess,
-  getNetwork,
+  getNetworkDetails,
 } from '@stellar/freighter-api';
 
 export interface FreighterNetwork {
@@ -16,8 +16,7 @@ export interface FreighterNetwork {
  */
 export async function checkFreighterInstalled(): Promise<boolean> {
   try {
-    const result = await isConnected();
-    return result.isConnected;
+    return await isConnected();
   } catch {
     return false;
   }
@@ -35,17 +34,12 @@ export async function connectWallet(): Promise<string> {
     );
   }
 
-  const accessResult = await requestAccess();
-  if (accessResult.error) {
-    throw new Error(accessResult.error);
+  const publicKey = await requestAccess();
+  if (!publicKey) {
+    throw new Error('Freighter did not return a wallet address');
   }
 
-  const addressResult = await getAddress();
-  if (addressResult.error) {
-    throw new Error(addressResult.error);
-  }
-
-  return addressResult.address;
+  return publicKey;
 }
 
 /**
@@ -54,11 +48,10 @@ export async function connectWallet(): Promise<string> {
 export async function getWalletAddress(): Promise<string | null> {
   try {
     const connected = await isConnected();
-    if (!connected.isConnected) return null;
+    if (!connected) return null;
 
-    const result = await getAddress();
-    if (result.error) return null;
-    return result.address;
+    const publicKey = await getPublicKey();
+    return publicKey || null;
   } catch {
     return null;
   }
@@ -69,8 +62,7 @@ export async function getWalletAddress(): Promise<string | null> {
  */
 export async function getWalletNetwork(): Promise<FreighterNetwork | null> {
   try {
-    const result = await getNetwork();
-    if (result.error) return null;
+    const result = await getNetworkDetails();
     return {
       network: result.network,
       networkPassphrase: result.networkPassphrase,
@@ -90,12 +82,7 @@ export async function signTx(
 ): Promise<string> {
   const result = await signTransaction(xdr, {
     networkPassphrase,
-    address,
+    accountToSign: address,
   });
-
-  if (result.error) {
-    throw new Error(result.error);
-  }
-
-  return result.signedTxXdr;
+  return result;
 }
