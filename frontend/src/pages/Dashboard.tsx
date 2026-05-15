@@ -7,6 +7,7 @@ import {
 } from '../services/contract';
 import type { PlatformStats } from '../types';
 import { WalletButton } from '../components/WalletButton';
+import { ThemeToggle } from '../components/ThemeToggle';
 import { FreelancerView } from './FreelancerView';
 import { ClientView } from './ClientView';
 
@@ -46,7 +47,10 @@ export const Dashboard: React.FC = () => {
           <h1 className="brand-title">Soroban Invoice</h1>
           <span className="brand-tagline">Decentralized Billing on Stellar</span>
         </div>
-        <WalletButton />
+        <div className="dashboard__header-actions">
+          <ThemeToggle />
+          <WalletButton />
+        </div>
       </header>
 
       {/* Platform stats */}
