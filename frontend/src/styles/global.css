@@ -17,13 +17,17 @@
   --accent:         #6366f1;
   --accent-hover:   #4f46e5;
   --accent-light:   rgba(99,102,241,0.15);
+  --accent-border:  rgba(99,102,241,0.4);
+  --focus-ring:     rgba(99,102,241,0.15);
 
   --success:        #10b981;
   --success-light:  rgba(16,185,129,0.15);
+  --success-border: rgba(16,185,129,0.4);
   --warning:        #f59e0b;
   --warning-light:  rgba(245,158,11,0.15);
   --danger:         #ef4444;
   --danger-light:   rgba(239,68,68,0.15);
+  --danger-border:  rgba(239,68,68,0.4);
   --info:           #3b82f6;
   --info-light:     rgba(59,130,246,0.15);
   --orange:         #f97316;
@@ -40,8 +44,58 @@
   --shadow-md:  0 4px 16px rgba(0,0,0,0.5);
   --shadow-lg:  0 8px 32px rgba(0,0,0,0.6);
 
+  --modal-overlay: rgba(0,0,0,0.7);
+  --spinner-track: rgba(255,255,255,0.3);
+  --button-on-accent: #fff;
+  --badge-gray-bg: rgba(107,114,128,0.2);
+  --badge-gray-text: #9ca3af;
+
   --font-mono: 'JetBrains Mono', 'Fira Code', 'Cascadia Code', monospace;
   --transition: 150ms ease;
+}
+
+:root.theme-light {
+  --bg-base:        #f7f9fc;
+  --bg-surface:     #ffffff;
+  --bg-elevated:    #eef3f8;
+  --bg-hover:       #e2e8f0;
+  --border:         #d5deea;
+  --border-focus:   #2563eb;
+
+  --text-primary:   #0f172a;
+  --text-secondary: #475569;
+  --text-muted:     #64748b;
+
+  --accent:         #2563eb;
+  --accent-hover:   #1d4ed8;
+  --accent-light:   rgba(37,99,235,0.12);
+  --accent-border:  rgba(37,99,235,0.28);
+  --focus-ring:     rgba(37,99,235,0.16);
+
+  --success:        #047857;
+  --success-light:  rgba(4,120,87,0.12);
+  --success-border: rgba(4,120,87,0.26);
+  --warning:        #b45309;
+  --warning-light:  rgba(180,83,9,0.12);
+  --danger:         #dc2626;
+  --danger-light:   rgba(220,38,38,0.1);
+  --danger-border:  rgba(220,38,38,0.26);
+  --info:           #2563eb;
+  --info-light:     rgba(37,99,235,0.12);
+  --orange:         #c2410c;
+  --orange-light:   rgba(194,65,12,0.12);
+  --purple:         #7c3aed;
+  --purple-light:   rgba(124,58,237,0.12);
+
+  --shadow-sm:  0 1px 3px rgba(15,23,42,0.08);
+  --shadow-md:  0 8px 20px rgba(15,23,42,0.12);
+  --shadow-lg:  0 20px 45px rgba(15,23,42,0.16);
+
+  --modal-overlay: rgba(15,23,42,0.48);
+  --spinner-track: rgba(255,255,255,0.45);
+  --button-on-accent: #fff;
+  --badge-gray-bg: rgba(100,116,139,0.16);
+  --badge-gray-text: #475569;
 }
 
 html { font-size: 16px; scroll-behavior: smooth; }
@@ -53,6 +107,7 @@ body {
   line-height: 1.6;
   min-height: 100vh;
   -webkit-font-smoothing: antialiased;
+  transition: background var(--transition), color var(--transition);
 }
 
 a { color: var(--accent); text-decoration: none; }
@@ -84,6 +139,12 @@ a:hover { text-decoration: underline; }
   gap: 0.75rem;
 }
 
+.dashboard__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+}
+
 .brand-icon { font-size: 1.75rem; }
 
 .brand-title {
@@ -106,6 +167,30 @@ a:hover { text-decoration: underline; }
   border-top: 1px solid var(--border);
   color: var(--text-muted);
   font-size: 0.85rem;
+}
+
+.theme-toggle {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  background: var(--bg-elevated);
+  color: var(--text-primary);
+  font-size: 1rem;
+  cursor: pointer;
+  transition: background var(--transition), border-color var(--transition), color var(--transition);
+}
+.theme-toggle:hover,
+.theme-toggle:focus-visible {
+  background: var(--bg-hover);
+  border-color: var(--accent);
+  outline: none;
+}
+.theme-toggle:focus-visible {
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 
 /* ── Platform Stats ───────────────────────────────────────────────────────── */
@@ -136,8 +221,8 @@ a:hover { text-decoration: underline; }
   transition: border-color var(--transition);
 }
 .stat-card:hover { border-color: var(--accent); }
-.stat-card--success { border-color: rgba(16,185,129,0.3); }
-.stat-card--danger  { border-color: rgba(239,68,68,0.3); }
+.stat-card--success { border-color: var(--success-border); }
+.stat-card--danger  { border-color: var(--danger-border); }
 
 .stat-card--skeleton {
   height: 72px;
@@ -311,7 +396,7 @@ a:hover { text-decoration: underline; }
   transition: border-color var(--transition), box-shadow var(--transition);
 }
 .invoice-card:hover {
-  border-color: rgba(99,102,241,0.4);
+  border-color: var(--accent-border);
   box-shadow: var(--shadow-md);
 }
 
@@ -403,7 +488,7 @@ a:hover { text-decoration: underline; }
 /* ── Dispute Panel ────────────────────────────────────────────────────────── */
 .dispute-panel {
   background: var(--danger-light);
-  border: 1px solid rgba(239,68,68,0.3);
+  border: 1px solid var(--danger-border);
   border-radius: var(--radius-md);
   padding: 1rem 1.25rem;
   display: flex;
@@ -449,7 +534,7 @@ a:hover { text-decoration: underline; }
   flex-wrap: wrap;
   transition: border-color var(--transition);
 }
-.milestone-item--approved { border-color: rgba(16,185,129,0.4); }
+.milestone-item--approved { border-color: var(--success-border); }
 
 .milestone-item__info { display: flex; align-items: center; gap: 0.6rem; flex: 1; min-width: 0; }
 .milestone-item__index { font-size: 0.75rem; color: var(--text-muted); font-family: var(--font-mono); }
@@ -483,7 +568,7 @@ a:hover { text-decoration: underline; }
   letter-spacing: 0.05em;
   white-space: nowrap;
 }
-.badge--gray   { background: rgba(107,114,128,0.2); color: #9ca3af; }
+.badge--gray   { background: var(--badge-gray-bg); color: var(--badge-gray-text); }
 .badge--blue   { background: var(--info-light);     color: var(--info); }
 .badge--yellow { background: var(--warning-light);  color: var(--warning); }
 .badge--purple { background: var(--purple-light);   color: var(--purple); }
@@ -523,7 +608,7 @@ a:hover { text-decoration: underline; }
 .modal-overlay {
   position: fixed;
   inset: 0;
-  background: rgba(0,0,0,0.7);
+  background: var(--modal-overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -573,7 +658,7 @@ a:hover { text-decoration: underline; }
 .form-textarea:focus {
   outline: none;
   border-color: var(--border-focus);
-  box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+  box-shadow: 0 0 0 3px var(--focus-ring);
 }
 .form-input--error { border-color: var(--danger); }
 .form-input--mono  { font-family: var(--font-mono); font-size: 0.82rem; }
@@ -647,17 +732,17 @@ a:hover { text-decoration: underline; }
   cursor: not-allowed;
 }
 
-.btn-primary   { background: var(--accent);   color: #fff; border-color: var(--accent); }
+.btn-primary   { background: var(--accent);   color: var(--button-on-accent); border-color: var(--accent); }
 .btn-primary:hover:not(:disabled)   { background: var(--accent-hover); border-color: var(--accent-hover); }
 
 .btn-secondary { background: var(--bg-elevated); color: var(--text-primary); border-color: var(--border); }
 .btn-secondary:hover:not(:disabled) { border-color: var(--accent); color: var(--accent); }
 
-.btn-success   { background: var(--success-light); color: var(--success); border-color: rgba(16,185,129,0.4); }
-.btn-success:hover:not(:disabled)   { background: var(--success); color: #fff; }
+.btn-success   { background: var(--success-light); color: var(--success); border-color: var(--success-border); }
+.btn-success:hover:not(:disabled)   { background: var(--success); color: var(--button-on-accent); }
 
-.btn-danger    { background: var(--danger-light); color: var(--danger); border-color: rgba(239,68,68,0.4); }
-.btn-danger:hover:not(:disabled)    { background: var(--danger); color: #fff; }
+.btn-danger    { background: var(--danger-light); color: var(--danger); border-color: var(--danger-border); }
+.btn-danger:hover:not(:disabled)    { background: var(--danger); color: var(--button-on-accent); }
 
 .btn-outline   { background: transparent; color: var(--text-secondary); border-color: var(--border); }
 .btn-outline:hover:not(:disabled)   { border-color: var(--accent); color: var(--accent); }
@@ -668,7 +753,7 @@ a:hover { text-decoration: underline; }
 /* ── Error Banner ─────────────────────────────────────────────────────────── */
 .error-banner {
   background: var(--danger-light);
-  border: 1px solid rgba(239,68,68,0.3);
+  border: 1px solid var(--danger-border);
   border-radius: var(--radius-sm);
   padding: 0.75rem 1rem;
   font-size: 0.88rem;
@@ -697,8 +782,8 @@ a:hover { text-decoration: underline; }
   display: inline-block;
   width: 14px;
   height: 14px;
-  border: 2px solid rgba(255,255,255,0.3);
-  border-top-color: #fff;
+  border: 2px solid var(--spinner-track);
+  border-top-color: var(--button-on-accent);
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
 }
