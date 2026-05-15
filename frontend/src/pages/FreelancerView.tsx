@@ -1,5 +1,9 @@
-import React, { useEffect, useState, useCallback } from 'react';
-import type { ContractConfig, InvoiceSummary, CreateInvoiceForm } from '../types';
+import React, { useEffect, useState, useCallback, useMemo } from 'react';
+import type {
+  ContractConfig,
+  InvoiceSummary,
+  CreateInvoiceForm as CreateInvoiceFormValues,
+} from '../types';
 import { InvoiceStatus } from '../types';
 import {
   getFreelancerInvoices,
@@ -12,10 +16,15 @@ import {
   cancelInvoice,
   raiseDispute,
   parseAmount,
-  getContractConfig,
 } from '../services/contract';
+import {
+  emptyInvoiceFilters,
+  filterInvoiceSummaries,
+  type InvoiceFilterState,
+} from '../services/invoiceFilters';
 import { InvoiceCard } from '../components/InvoiceCard';
 import { CreateInvoiceForm } from '../components/CreateInvoiceForm';
+import { InvoiceFilters } from '../components/InvoiceFilters';
 
 interface FreelancerViewProps {
   walletAddress: string;
@@ -34,6 +43,8 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
   const [loading, setLoading] = useState(false);
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
+  const [invoiceFilters, setInvoiceFilters] =
+    useState<InvoiceFilterState>(emptyInvoiceFilters);
   const [error, setError] = useState<string | null>(null);
 
   const defaultToken = import.meta.env.VITE_USDC_TOKEN_ID ?? '';
@@ -57,7 +68,7 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
     loadInvoices();
   }, [loadInvoices]);
 
-  const handleCreate = async (form: CreateInvoiceForm) => {
+  const handleCreate = async (form: CreateInvoiceFormValues) => {
     const dueTimestamp = BigInt(Math.floor(new Date(form.dueDate).getTime() / 1000));
     await createInvoice(config, walletAddress, {
       client: form.clientAddress,
@@ -108,8 +119,9 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
     };
   };
 
-  const filtered = summaries.filter((s) =>
-    statusFilter === 'all' ? true : s.invoice.status === statusFilter
+  const filtered = useMemo(
+    () => filterInvoiceSummaries(summaries, statusFilter, invoiceFilters),
+    [summaries, statusFilter, invoiceFilters]
   );
 
   const statusOptions: { value: StatusFilter; label: string }[] = [
@@ -166,6 +178,14 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
           </button>
         ))}
       </div>
+      <InvoiceFilters
+        idPrefix="freelancer-invoices"
+        filters={invoiceFilters}
+        onChange={setInvoiceFilters}
+        onClear={() => setInvoiceFilters(emptyInvoiceFilters)}
+        resultCount={filtered.length}
+        totalCount={summaries.length}
+      />
 
       {/* Content */}
       {error && (
@@ -187,11 +207,11 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
         <div className="empty-state">
           <span className="empty-state__icon" aria-hidden="true">📄</span>
           <p>
-            {statusFilter === 'all'
+            {summaries.length === 0
               ? "You haven't created any invoices yet."
-              : `No ${statusOptions.find((o) => o.value === statusFilter)?.label} invoices.`}
+              : 'No invoices match the current filters.'}
           </p>
-          {statusFilter === 'all' && (
+          {statusFilter === 'all' && summaries.length === 0 && (
             <button
               className="btn-primary"
               onClick={() => setShowCreateForm(true)}
