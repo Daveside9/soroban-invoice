@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import type { ContractConfig, InvoiceSummary, CreateInvoiceForm } from '../types';
+import type { ContractConfig, InvoiceSummary, CreateInvoiceForm as CreateInvoiceFormValues } from '../types';
 import { InvoiceStatus } from '../types';
 import {
   getFreelancerInvoices,
@@ -12,7 +12,7 @@ import {
   cancelInvoice,
   raiseDispute,
   parseAmount,
-  getContractConfig,
+  formatAmount,
 } from '../services/contract';
 import { InvoiceCard } from '../components/InvoiceCard';
 import { CreateInvoiceForm } from '../components/CreateInvoiceForm';
@@ -33,6 +33,8 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
   const [summaries, setSummaries] = useState<InvoiceSummary[]>([]);
   const [loading, setLoading] = useState(false);
   const [showCreateForm, setShowCreateForm] = useState(false);
+  const [initialCreateValues, setInitialCreateValues] =
+    useState<Partial<CreateInvoiceFormValues> | undefined>();
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [error, setError] = useState<string | null>(null);
 
@@ -57,7 +59,31 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
     loadInvoices();
   }, [loadInvoices]);
 
-  const handleCreate = async (form: CreateInvoiceForm) => {
+  const openCreateForm = () => {
+    setInitialCreateValues(undefined);
+    setShowCreateForm(true);
+  };
+
+  const closeCreateForm = () => {
+    setShowCreateForm(false);
+    setInitialCreateValues(undefined);
+  };
+
+  const handleDuplicate = (summary: InvoiceSummary) => {
+    setInitialCreateValues({
+      clientAddress: '',
+      title: summary.invoice.title,
+      description: summary.invoice.description,
+      totalAmount: formatAmount(summary.invoice.totalAmount),
+      milestones: summary.milestones.map((milestone) => ({
+        title: milestone.title,
+        amount: formatAmount(milestone.amount),
+      })),
+    });
+    setShowCreateForm(true);
+  };
+
+  const handleCreate = async (form: CreateInvoiceFormValues) => {
     const dueTimestamp = BigInt(Math.floor(new Date(form.dueDate).getTime() / 1000));
     await createInvoice(config, walletAddress, {
       client: form.clientAddress,
@@ -68,7 +94,7 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
       dueDate: dueTimestamp,
       milestones: form.milestones,
     });
-    setShowCreateForm(false);
+    closeCreateForm();
     await loadInvoices();
     onRefresh?.();
   };
@@ -129,7 +155,7 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
         <h2 className="view-panel__title">My Invoices</h2>
         <button
           className="btn-primary"
-          onClick={() => setShowCreateForm(true)}
+          onClick={openCreateForm}
           aria-label="Create new invoice"
         >
           + Create Invoice
@@ -141,8 +167,9 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
           <div className="modal-content">
             <CreateInvoiceForm
               onSubmit={handleCreate}
-              onCancel={() => setShowCreateForm(false)}
+              onCancel={closeCreateForm}
               defaultToken={defaultToken}
+              initialValues={initialCreateValues}
             />
           </div>
         </div>
@@ -194,7 +221,7 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
           {statusFilter === 'all' && (
             <button
               className="btn-primary"
-              onClick={() => setShowCreateForm(true)}
+              onClick={openCreateForm}
             >
               Create your first invoice
             </button>
@@ -209,6 +236,7 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
                 key={summary.invoice.id.toString()}
                 summary={summary}
                 walletAddress={walletAddress}
+                onDuplicate={() => handleDuplicate(summary)}
                 {...handlers}
               />
             );

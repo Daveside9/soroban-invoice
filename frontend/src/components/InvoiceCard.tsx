@@ -20,6 +20,7 @@ interface InvoiceCardProps {
   onRefund?: () => Promise<void>;
   onSubmitMilestone?: (index: number) => Promise<void>;
   onApproveMilestone?: (index: number) => Promise<void>;
+  onDuplicate?: () => void;
 }
 
 export const InvoiceCard: React.FC<InvoiceCardProps> = ({
@@ -36,6 +37,7 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
   onRefund,
   onSubmitMilestone,
   onApproveMilestone,
+  onDuplicate,
 }) => {
   const { invoice, dispute } = summary;
   const [loading, setLoading] = useState<string | null>(null);
@@ -57,6 +59,10 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
 
   const dueDate = new Date(Number(invoice.dueDate) * 1000);
   const isOverdue = dueDate < new Date() && invoice.status !== InvoiceStatus.Completed;
+  const canDuplicate =
+    Boolean(onDuplicate) &&
+    (invoice.status === InvoiceStatus.Draft ||
+      invoice.status === InvoiceStatus.Completed);
 
   const wrap = async (key: string, fn: () => Promise<void>) => {
     setLoading(key);
@@ -211,6 +217,16 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
 
       {/* Actions */}
       <div className="invoice-card__actions">
+        {canDuplicate && (
+          <button
+            className="btn-outline"
+            type="button"
+            onClick={onDuplicate}
+          >
+            Duplicate
+          </button>
+        )}
+
         {/* Client actions */}
         {isClient && invoice.status === InvoiceStatus.Draft && onFund && (
           <button
