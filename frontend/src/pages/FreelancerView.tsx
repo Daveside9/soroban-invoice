@@ -1,5 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import type { ContractConfig, InvoiceSummary, CreateInvoiceForm } from '../types';
+import type {
+  ContractConfig,
+  InvoiceSummary,
+  CreateInvoiceForm as CreateInvoiceFormValues,
+} from '../types';
 import { InvoiceStatus } from '../types';
 import {
   getFreelancerInvoices,
@@ -12,10 +16,10 @@ import {
   cancelInvoice,
   raiseDispute,
   parseAmount,
-  getContractConfig,
 } from '../services/contract';
 import { InvoiceCard } from '../components/InvoiceCard';
 import { CreateInvoiceForm } from '../components/CreateInvoiceForm';
+import { formatToastError, useToast } from '../hooks/useToast';
 
 interface FreelancerViewProps {
   walletAddress: string;
@@ -35,6 +39,7 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
   const [showCreateForm, setShowCreateForm] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   const defaultToken = import.meta.env.VITE_USDC_TOKEN_ID ?? '';
 
@@ -57,20 +62,26 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
     loadInvoices();
   }, [loadInvoices]);
 
-  const handleCreate = async (form: CreateInvoiceForm) => {
-    const dueTimestamp = BigInt(Math.floor(new Date(form.dueDate).getTime() / 1000));
-    await createInvoice(config, walletAddress, {
-      client: form.clientAddress,
-      token: defaultToken,
-      title: form.title,
-      description: form.description,
-      totalAmount: parseAmount(form.totalAmount),
-      dueDate: dueTimestamp,
-      milestones: form.milestones,
-    });
-    setShowCreateForm(false);
-    await loadInvoices();
-    onRefresh?.();
+  const handleCreate = async (form: CreateInvoiceFormValues) => {
+    try {
+      const dueTimestamp = BigInt(Math.floor(new Date(form.dueDate).getTime() / 1000));
+      await createInvoice(config, walletAddress, {
+        client: form.clientAddress,
+        token: defaultToken,
+        title: form.title,
+        description: form.description,
+        totalAmount: parseAmount(form.totalAmount),
+        dueDate: dueTimestamp,
+        milestones: form.milestones,
+      });
+      setShowCreateForm(false);
+      await loadInvoices();
+      onRefresh?.();
+      toast.success('Invoice created');
+    } catch (err) {
+      toast.error(formatToastError(err, 'Failed to create invoice'));
+      throw err;
+    }
   };
 
   const makeHandlers = (summary: InvoiceSummary) => {
@@ -82,28 +93,64 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
 
     return {
       onStartWork: async () => {
-        await startWork(config, walletAddress, id);
-        await refresh();
+        try {
+          await startWork(config, walletAddress, id);
+          await refresh();
+          toast.success('Work started');
+        } catch (err) {
+          toast.error(formatToastError(err, 'Failed to start work'));
+          throw err;
+        }
       },
       onSubmitWork: async () => {
-        await submitWork(config, walletAddress, id);
-        await refresh();
+        try {
+          await submitWork(config, walletAddress, id);
+          await refresh();
+          toast.success('Work submitted');
+        } catch (err) {
+          toast.error(formatToastError(err, 'Failed to submit work'));
+          throw err;
+        }
       },
       onCancel: async () => {
-        await cancelInvoice(config, walletAddress, id);
-        await refresh();
+        try {
+          await cancelInvoice(config, walletAddress, id);
+          await refresh();
+          toast.success('Invoice cancelled');
+        } catch (err) {
+          toast.error(formatToastError(err, 'Failed to cancel invoice'));
+          throw err;
+        }
       },
       onRaiseDispute: async (reason: string) => {
-        await raiseDispute(config, walletAddress, id, reason);
-        await refresh();
+        try {
+          await raiseDispute(config, walletAddress, id, reason);
+          await refresh();
+          toast.success('Dispute raised');
+        } catch (err) {
+          toast.error(formatToastError(err, 'Failed to raise dispute'));
+          throw err;
+        }
       },
       onSubmitMilestone: async (index: number) => {
-        await submitMilestone(config, walletAddress, id, index);
-        await refresh();
+        try {
+          await submitMilestone(config, walletAddress, id, index);
+          await refresh();
+          toast.success('Milestone submitted');
+        } catch (err) {
+          toast.error(formatToastError(err, 'Failed to submit milestone'));
+          throw err;
+        }
       },
       onApproveMilestone: async (index: number) => {
-        await approveMilestone(config, walletAddress, id, index);
-        await refresh();
+        try {
+          await approveMilestone(config, walletAddress, id, index);
+          await refresh();
+          toast.success('Milestone approved');
+        } catch (err) {
+          toast.error(formatToastError(err, 'Failed to approve milestone'));
+          throw err;
+        }
       },
     };
   };

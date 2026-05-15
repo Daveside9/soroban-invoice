@@ -13,6 +13,7 @@ import {
   refundInvoice,
 } from '../services/contract';
 import { InvoiceCard } from '../components/InvoiceCard';
+import { formatToastError, useToast } from '../hooks/useToast';
 
 interface ClientViewProps {
   walletAddress: string;
@@ -31,6 +32,7 @@ export const ClientView: React.FC<ClientViewProps> = ({
   const [loading, setLoading] = useState(false);
   const [statusFilter, setStatusFilter] = useState<StatusFilter>('all');
   const [error, setError] = useState<string | null>(null);
+  const toast = useToast();
 
   const adminAddress = import.meta.env.VITE_ADMIN_ADDRESS ?? '';
 
@@ -62,32 +64,74 @@ export const ClientView: React.FC<ClientViewProps> = ({
 
     return {
       onFund: async () => {
-        await fundInvoice(config, walletAddress, id);
-        await refresh();
+        try {
+          await fundInvoice(config, walletAddress, id);
+          await refresh();
+          toast.success('Invoice funded');
+        } catch (err) {
+          toast.error(formatToastError(err, 'Failed to fund invoice'));
+          throw err;
+        }
       },
       onApprove: async () => {
-        await approveInvoice(config, walletAddress, id);
-        await refresh();
+        try {
+          await approveInvoice(config, walletAddress, id);
+          await refresh();
+          toast.success('Invoice approved and funds released');
+        } catch (err) {
+          toast.error(formatToastError(err, 'Failed to approve invoice'));
+          throw err;
+        }
       },
       onCancel: async () => {
-        await cancelInvoice(config, walletAddress, id);
-        await refresh();
+        try {
+          await cancelInvoice(config, walletAddress, id);
+          await refresh();
+          toast.success('Invoice cancelled');
+        } catch (err) {
+          toast.error(formatToastError(err, 'Failed to cancel invoice'));
+          throw err;
+        }
       },
       onRaiseDispute: async (reason: string) => {
-        await raiseDispute(config, walletAddress, id, reason);
-        await refresh();
+        try {
+          await raiseDispute(config, walletAddress, id, reason);
+          await refresh();
+          toast.success('Dispute raised');
+        } catch (err) {
+          toast.error(formatToastError(err, 'Failed to raise dispute'));
+          throw err;
+        }
       },
       onResolveDispute: async (refundPct: number, resolution: string) => {
-        await resolveDispute(config, walletAddress, id, refundPct, resolution);
-        await refresh();
+        try {
+          await resolveDispute(config, walletAddress, id, refundPct, resolution);
+          await refresh();
+          toast.success('Dispute resolved');
+        } catch (err) {
+          toast.error(formatToastError(err, 'Failed to resolve dispute'));
+          throw err;
+        }
       },
       onRefund: async () => {
-        await refundInvoice(config, walletAddress, id);
-        await refresh();
+        try {
+          await refundInvoice(config, walletAddress, id);
+          await refresh();
+          toast.success('Invoice refunded');
+        } catch (err) {
+          toast.error(formatToastError(err, 'Failed to refund invoice'));
+          throw err;
+        }
       },
       onApproveMilestone: async (index: number) => {
-        await approveMilestone(config, walletAddress, id, index);
-        await refresh();
+        try {
+          await approveMilestone(config, walletAddress, id, index);
+          await refresh();
+          toast.success('Milestone approved');
+        } catch (err) {
+          toast.error(formatToastError(err, 'Failed to approve milestone'));
+          throw err;
+        }
       },
     };
   };
