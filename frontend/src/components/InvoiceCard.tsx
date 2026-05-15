@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { format } from 'date-fns';
 import type { InvoiceSummary } from '../types';
 import { InvoiceStatus } from '../types';
@@ -20,6 +20,7 @@ interface InvoiceCardProps {
   onRefund?: () => Promise<void>;
   onSubmitMilestone?: (index: number) => Promise<void>;
   onApproveMilestone?: (index: number) => Promise<void>;
+  readOnly?: boolean;
 }
 
 export const InvoiceCard: React.FC<InvoiceCardProps> = ({
@@ -36,6 +37,7 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
   onRefund,
   onSubmitMilestone,
   onApproveMilestone,
+  readOnly = false,
 }) => {
   const { invoice, dispute } = summary;
   const [loading, setLoading] = useState<string | null>(null);
@@ -45,6 +47,8 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
   const [refundPct, setRefundPct] = useState(50);
   const [resolution, setResolution] = useState('');
   const [expanded, setExpanded] = useState(false);
+  const [linkCopied, setLinkCopied] = useState(false);
+  const linkCopiedTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const isFreelancer = walletAddress === invoice.freelancer;
   const isClient = walletAddress === invoice.client;
@@ -57,6 +61,18 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
 
   const dueDate = new Date(Number(invoice.dueDate) * 1000);
   const isOverdue = dueDate < new Date() && invoice.status !== InvoiceStatus.Completed;
+  const invoiceShareUrl =
+    typeof window === 'undefined'
+      ? `/invoice/${invoice.id.toString()}`
+      : new URL(`/invoice/${invoice.id.toString()}`, window.location.origin).toString();
+
+  useEffect(() => {
+    return () => {
+      if (linkCopiedTimer.current) {
+        clearTimeout(linkCopiedTimer.current);
+      }
+    };
+  }, []);
 
   const wrap = async (key: string, fn: () => Promise<void>) => {
     setLoading(key);
@@ -82,6 +98,23 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
     setShowResolveForm(false);
   };
 
+  const handleCopyShareLink = async () => {
+    try {
+      await navigator.clipboard.writeText(invoiceShareUrl);
+      setLinkCopied(true);
+
+      if (linkCopiedTimer.current) {
+        clearTimeout(linkCopiedTimer.current);
+      }
+
+      linkCopiedTimer.current = setTimeout(() => {
+        setLinkCopied(false);
+      }, 1600);
+    } catch (err) {
+      console.error('Failed to copy invoice share link:', err);
+    }
+  };
+
   return (
     <article className="invoice-card" aria-label={`Invoice: ${invoice.title}`}>
       {/* Header */}
@@ -90,7 +123,17 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
           <h3 className="invoice-card__title">
             #{invoice.id.toString()} — {invoice.title}
           </h3>
-          <StatusBadge status={invoice.status} />
+          <div className="invoice-card__header-actions">
+            <StatusBadge status={invoice.status} />
+            <button
+              className="btn-outline btn-sm"
+              type="button"
+              onClick={handleCopyShareLink}
+              aria-label={`Copy share link for invoice ${invoice.id.toString()}`}
+            >
+              {linkCopied ? 'Copied' : 'Copy link'}
+            </button>
+          </div>
         </div>
         <p className="invoice-card__description">{invoice.description}</p>
       </div>
@@ -176,12 +219,13 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
             {expanded ? '▲' : '▼'} {invoice.milestoneCount} Milestone
             {invoice.milestoneCount !== 1 ? 's' : ''}
           </button>
-          {expanded && onSubmitMilestone && onApproveMilestone && (
+          {expanded && (
             <MilestoneList
               summary={summary}
               walletAddress={walletAddress}
               onSubmitMilestone={onSubmitMilestone}
               onApproveMilestone={onApproveMilestone}
+              readOnly={readOnly}
             />
           )}
         </div>
@@ -210,7 +254,8 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
       )}
 
       {/* Actions */}
-      <div className="invoice-card__actions">
+      {!readOnly && (
+        <div className="invoice-card__actions">
         {/* Client actions */}
         {isClient && invoice.status === InvoiceStatus.Draft && onFund && (
           <button
@@ -309,10 +354,11 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
               {loading === 'refund' ? 'Refunding…' : 'Refund to Client'}
             </button>
           )}
-      </div>
+        </div>
+      )}
 
       {/* Dispute form */}
-      {showDisputeForm && (
+      {!readOnly && showDisputeForm && (
         <div className="dispute-form">
           <label htmlFor={`dispute-reason-${invoice.id}`} className="form-label">
             Reason for dispute
@@ -344,7 +390,7 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
       )}
 
       {/* Resolve dispute form */}
-      {showResolveForm && (
+      {!readOnly && showResolveForm && (
         <div className="dispute-form">
           <label htmlFor={`refund-pct-${invoice.id}`} className="form-label">
             Refund percentage to client: {refundPct}%
