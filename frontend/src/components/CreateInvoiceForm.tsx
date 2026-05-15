@@ -8,6 +8,7 @@ interface CreateInvoiceFormProps {
   onSubmit: (data: FormData) => Promise<void>;
   onCancel: () => void;
   defaultToken: string;
+  initialValues?: Partial<FormData>;
 }
 
 const emptyForm = (): FormData => ({
@@ -23,8 +24,13 @@ export const CreateInvoiceForm: React.FC<CreateInvoiceFormProps> = ({
   onSubmit,
   onCancel,
   defaultToken,
+  initialValues,
 }) => {
-  const [form, setForm] = useState<FormData>(emptyForm());
+  const [form, setForm] = useState<FormData>(() => ({
+    ...emptyForm(),
+    ...initialValues,
+    milestones: initialValues?.milestones ?? [],
+  }));
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof FormData | 'milestones_sum', string>>>({});
 
