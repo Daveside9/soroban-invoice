@@ -9,7 +9,7 @@ import {
   scValToNative,
   Address,
 } from '@stellar/stellar-sdk';
-import { signTx } from './wallet';
+import { assertWalletNetworkMatches, signTx } from './wallet';
 import type {
   ContractConfig,
   Invoice,
@@ -35,7 +35,9 @@ async function buildAndSubmit(
   config: ContractConfig,
   walletAddress: string,
   operation: xdr.Operation
-): Promise<SorobanRpc.Api.GetTransactionResponse> {
+): Promise<SorobanRpc.Api.GetSuccessfulTransactionResponse> {
+  await assertWalletNetworkMatches(config.networkPassphrase);
+
   const server = getServer(config);
   const account = await server.getAccount(walletAddress);
 
@@ -84,7 +86,7 @@ async function buildAndSubmit(
     throw new Error(`Transaction did not succeed: ${getResult.status}`);
   }
 
-  return getResult;
+  return getResult as SorobanRpc.Api.GetSuccessfulTransactionResponse;
 }
 
 async function simulateAndRead<T>(

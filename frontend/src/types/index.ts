@@ -82,6 +82,10 @@ export interface WalletState {
   isConnected: boolean;
   isConnecting: boolean;
   network: string | null;
+  networkPassphrase: string | null;
+  expectedNetworkPassphrase: string | null;
+  networkMismatch: boolean;
+  networkWarningDismissed: boolean;
   error: string | null;
 }
 
