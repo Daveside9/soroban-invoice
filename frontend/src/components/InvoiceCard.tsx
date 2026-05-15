@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { format } from 'date-fns';
 import type { InvoiceSummary } from '../types';
 import { InvoiceStatus } from '../types';
@@ -20,6 +20,24 @@ interface InvoiceCardProps {
   onRefund?: () => Promise<void>;
   onSubmitMilestone?: (index: number) => Promise<void>;
   onApproveMilestone?: (index: number) => Promise<void>;
+}
+
+function formatCountdown(diffMs: number): string {
+  if (diffMs <= 0) return 'Overdue';
+
+  const totalMinutes = Math.max(1, Math.ceil(diffMs / 60000));
+  const days = Math.floor(totalMinutes / 1440);
+  const hours = Math.floor((totalMinutes % 1440) / 60);
+  const minutes = totalMinutes % 60;
+  const parts: string[] = [];
+
+  if (days > 0) parts.push(`${days} day${days === 1 ? '' : 's'}`);
+  if (hours > 0) parts.push(`${hours} hour${hours === 1 ? '' : 's'}`);
+  if (days === 0 && minutes > 0) {
+    parts.push(`${minutes} minute${minutes === 1 ? '' : 's'}`);
+  }
+
+  return `${parts.slice(0, 2).join(' ')} remaining`;
 }
 
 export const InvoiceCard: React.FC<InvoiceCardProps> = ({
@@ -45,18 +63,37 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
   const [refundPct, setRefundPct] = useState(50);
   const [resolution, setResolution] = useState('');
   const [expanded, setExpanded] = useState(false);
+  const [nowMs, setNowMs] = useState(() => Date.now());
 
   const isFreelancer = walletAddress === invoice.freelancer;
   const isClient = walletAddress === invoice.client;
   const isAdmin = walletAddress === adminAddress;
+  const showDueCountdown =
+    invoice.status === InvoiceStatus.Funded ||
+    invoice.status === InvoiceStatus.InProgress;
 
   const progress =
     invoice.totalAmount > 0n
       ? Number((invoice.releasedAmount * 100n) / invoice.totalAmount)
       : 0;
 
-  const dueDate = new Date(Number(invoice.dueDate) * 1000);
-  const isOverdue = dueDate < new Date() && invoice.status !== InvoiceStatus.Completed;
+  const dueTimestampMs = Number(invoice.dueDate) * 1000;
+  const dueDate = new Date(dueTimestampMs);
+  const isOverdue = dueTimestampMs <= nowMs && invoice.status !== InvoiceStatus.Completed;
+  const dueCountdown = showDueCountdown
+    ? formatCountdown(dueTimestampMs - nowMs)
+    : null;
+
+  useEffect(() => {
+    if (!showDueCountdown) return;
+
+    setNowMs(Date.now());
+    const intervalId = window.setInterval(() => {
+      setNowMs(Date.now());
+    }, 60000);
+
+    return () => window.clearInterval(intervalId);
+  }, [invoice.dueDate, showDueCountdown]);
 
   const wrap = async (key: string, fn: () => Promise<void>) => {
     setLoading(key);
@@ -111,9 +148,21 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
         </div>
         <div className="stat-item">
           <span className="stat-label">Due</span>
-          <span className={`stat-value ${isOverdue ? 'stat-value--overdue' : ''}`}>
+          <span
+            className={`stat-value stat-value--stacked ${
+              isOverdue ? 'stat-value--overdue' : ''
+            }`}
+          >
             {format(dueDate, 'MMM d, yyyy')}
-            {isOverdue && ' (Overdue)'}
+            {dueCountdown && (
+              <span
+                className={`due-countdown ${
+                  isOverdue ? 'due-countdown--overdue' : ''
+                }`}
+              >
+                {dueCountdown}
+              </span>
+            )}
           </span>
         </div>
       </div>
