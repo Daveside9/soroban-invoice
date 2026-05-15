@@ -4,6 +4,7 @@ import type { InvoiceSummary } from '../types';
 import { InvoiceStatus } from '../types';
 import { StatusBadge } from './StatusBadge';
 import { MilestoneList } from './MilestoneList';
+import { CopyButton } from './CopyButton';
 import { formatAmount, truncateAddress } from '../services/contract';
 
 interface InvoiceCardProps {
@@ -135,33 +136,23 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
       <div className="invoice-card__parties">
         <div className="party">
           <span className="party-label">Freelancer</span>
-          <span
-            className="party-address"
-            title={invoice.freelancer}
-            onClick={() => navigator.clipboard?.writeText(invoice.freelancer)}
-            role="button"
-            tabIndex={0}
-            aria-label={`Copy freelancer address: ${invoice.freelancer}`}
-            onKeyDown={(e) => e.key === 'Enter' && navigator.clipboard?.writeText(invoice.freelancer)}
-          >
-            {truncateAddress(invoice.freelancer)}
-            {isFreelancer && <span className="party-you"> (you)</span>}
-          </span>
+          <div className="party-address-row">
+            <span className="party-address" title={invoice.freelancer}>
+              {truncateAddress(invoice.freelancer)}
+              {isFreelancer && <span className="party-you"> (you)</span>}
+            </span>
+            <CopyButton value={invoice.freelancer} label="freelancer address" />
+          </div>
         </div>
         <div className="party">
           <span className="party-label">Client</span>
-          <span
-            className="party-address"
-            title={invoice.client}
-            onClick={() => navigator.clipboard?.writeText(invoice.client)}
-            role="button"
-            tabIndex={0}
-            aria-label={`Copy client address: ${invoice.client}`}
-            onKeyDown={(e) => e.key === 'Enter' && navigator.clipboard?.writeText(invoice.client)}
-          >
-            {truncateAddress(invoice.client)}
-            {isClient && <span className="party-you"> (you)</span>}
-          </span>
+          <div className="party-address-row">
+            <span className="party-address" title={invoice.client}>
+              {truncateAddress(invoice.client)}
+              {isClient && <span className="party-you"> (you)</span>}
+            </span>
+            <CopyButton value={invoice.client} label="client address" />
+          </div>
         </div>
       </div>
 
