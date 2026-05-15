@@ -9,6 +9,7 @@ import type { PlatformStats } from '../types';
 import { WalletButton } from '../components/WalletButton';
 import { FreelancerView } from './FreelancerView';
 import { ClientView } from './ClientView';
+import { CopyButton } from '../components/CopyButton';
 
 type Tab = 'freelancer' | 'client';
 
@@ -166,6 +167,19 @@ export const Dashboard: React.FC = () => {
       )}
 
       <footer className="dashboard__footer">
+        {config.contractId && (
+          <div className="dashboard__contract-id">
+            <span>Contract</span>
+            <span className="dashboard__contract-value" title={config.contractId}>
+              {config.contractId}
+            </span>
+            <CopyButton
+              value={config.contractId}
+              label="contract ID"
+              className="copy-button--footer"
+            />
+          </div>
+        )}
         <p>
           Built on{' '}
           <a

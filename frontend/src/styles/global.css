@@ -108,6 +108,25 @@ a:hover { text-decoration: underline; }
   font-size: 0.85rem;
 }
 
+.dashboard__contract-id {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  max-width: 100%;
+  margin-bottom: 0.75rem;
+  color: var(--text-secondary);
+}
+
+.dashboard__contract-value {
+  max-width: min(620px, 70vw);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-family: var(--font-mono);
+  color: var(--text-primary);
+}
+
 /* ── Platform Stats ───────────────────────────────────────────────────────── */
 .stats-section { display: flex; flex-direction: column; gap: 1rem; }
 
@@ -376,15 +395,80 @@ a:hover { text-decoration: underline; }
 }
 .party { display: flex; flex-direction: column; gap: 0.15rem; }
 .party-label { font-size: 0.72rem; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.party-address-row {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
 .party-address {
   font-family: var(--font-mono);
   font-size: 0.82rem;
   color: var(--text-secondary);
-  cursor: pointer;
-  transition: color var(--transition);
 }
-.party-address:hover { color: var(--accent); }
 .party-you { color: var(--accent); font-style: italic; }
+
+.copy-button {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 76px;
+  height: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--bg-elevated);
+  color: var(--text-secondary);
+  cursor: pointer;
+  transition: border-color var(--transition), color var(--transition), background var(--transition);
+  flex-shrink: 0;
+}
+.copy-button:hover,
+.copy-button:focus-visible {
+  border-color: var(--accent);
+  color: var(--text-primary);
+  outline: none;
+}
+.copy-button:focus-visible {
+  box-shadow: 0 0 0 3px rgba(99,102,241,0.15);
+}
+.copy-button--copied {
+  border-color: rgba(16,185,129,0.5);
+  background: var(--success-light);
+  color: var(--success);
+}
+.copy-button--footer {
+  height: 26px;
+}
+.copy-button__icon {
+  position: relative;
+  width: 14px;
+  height: 14px;
+}
+.copy-button__icon::before,
+.copy-button__icon::after {
+  content: '';
+  position: absolute;
+  width: 9px;
+  height: 10px;
+  border: 1.5px solid currentColor;
+  border-radius: 2px;
+  background: var(--bg-elevated);
+}
+.copy-button__icon::before {
+  top: 1px;
+  left: 4px;
+  opacity: 0.6;
+}
+.copy-button__icon::after {
+  top: 4px;
+  left: 1px;
+}
+.copy-button__text {
+  padding: 0 0.55rem;
+  font-size: 0.76rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
 
 /* Actions */
 .invoice-card__actions {
