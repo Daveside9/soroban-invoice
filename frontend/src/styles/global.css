@@ -292,11 +292,62 @@ a:hover { text-decoration: underline; }
 }
 
 .invoice-card--skeleton {
-  height: 200px;
-  background: linear-gradient(90deg, var(--bg-surface) 25%, var(--bg-elevated) 50%, var(--bg-surface) 75%);
+  pointer-events: none;
+}
+
+.skeleton-line,
+.progress-bar--skeleton {
+  display: block;
+  background: linear-gradient(90deg, var(--bg-elevated) 25%, var(--bg-hover) 50%, var(--bg-elevated) 75%);
   background-size: 200% 100%;
+  border-radius: 999px;
   animation: shimmer 1.4s infinite;
-  border-radius: var(--radius-md);
+}
+
+.skeleton-line--title {
+  width: min(280px, 70%);
+  height: 1.25rem;
+}
+
+.skeleton-line--badge {
+  width: 78px;
+  height: 1.35rem;
+}
+
+.skeleton-line--description {
+  width: min(520px, 88%);
+  height: 0.9rem;
+}
+
+.skeleton-line--label {
+  width: 52px;
+  height: 0.7rem;
+}
+
+.skeleton-line--value {
+  width: 96px;
+  height: 1rem;
+}
+
+.progress-bar--skeleton {
+  width: 100%;
+}
+
+.skeleton-line--progress-label {
+  width: 82px;
+  height: 0.75rem;
+  align-self: flex-end;
+}
+
+.skeleton-line--address {
+  width: 132px;
+  height: 0.85rem;
+}
+
+.skeleton-line--button {
+  width: 118px;
+  height: 2.15rem;
+  border-radius: var(--radius-sm);
 }
 
 /* ── Invoice Card ─────────────────────────────────────────────────────────── */

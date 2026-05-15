@@ -1,5 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import type { ContractConfig, InvoiceSummary, CreateInvoiceForm } from '../types';
+import type {
+  ContractConfig,
+  InvoiceSummary,
+  CreateInvoiceForm as CreateInvoiceFormValues,
+} from '../types';
 import { InvoiceStatus } from '../types';
 import {
   getFreelancerInvoices,
@@ -12,9 +16,9 @@ import {
   cancelInvoice,
   raiseDispute,
   parseAmount,
-  getContractConfig,
 } from '../services/contract';
 import { InvoiceCard } from '../components/InvoiceCard';
+import { InvoiceCardSkeleton } from '../components/InvoiceCardSkeleton';
 import { CreateInvoiceForm } from '../components/CreateInvoiceForm';
 
 interface FreelancerViewProps {
@@ -57,7 +61,7 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
     loadInvoices();
   }, [loadInvoices]);
 
-  const handleCreate = async (form: CreateInvoiceForm) => {
+  const handleCreate = async (form: CreateInvoiceFormValues) => {
     const dueTimestamp = BigInt(Math.floor(new Date(form.dueDate).getTime() / 1000));
     await createInvoice(config, walletAddress, {
       client: form.clientAddress,
@@ -180,7 +184,7 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
       {loading ? (
         <div className="invoice-list invoice-list--loading">
           {[...Array(3)].map((_, i) => (
-            <div key={i} className="invoice-card invoice-card--skeleton" aria-hidden="true" />
+            <InvoiceCardSkeleton key={i} />
           ))}
         </div>
       ) : filtered.length === 0 ? (

@@ -13,6 +13,7 @@ import {
   refundInvoice,
 } from '../services/contract';
 import { InvoiceCard } from '../components/InvoiceCard';
+import { InvoiceCardSkeleton } from '../components/InvoiceCardSkeleton';
 
 interface ClientViewProps {
   walletAddress: string;
@@ -148,7 +149,7 @@ export const ClientView: React.FC<ClientViewProps> = ({
       {loading ? (
         <div className="invoice-list invoice-list--loading">
           {[...Array(3)].map((_, i) => (
-            <div key={i} className="invoice-card invoice-card--skeleton" aria-hidden="true" />
+            <InvoiceCardSkeleton key={i} />
           ))}
         </div>
       ) : filtered.length === 0 ? (
