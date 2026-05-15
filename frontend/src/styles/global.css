@@ -325,6 +325,13 @@ a:hover { text-decoration: underline; }
   flex-wrap: wrap;
 }
 
+.invoice-card__header-actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
 .invoice-card__title {
   font-size: 1.05rem;
   font-weight: 600;
@@ -392,6 +399,36 @@ a:hover { text-decoration: underline; }
   flex-wrap: wrap;
   gap: 0.6rem;
   padding-top: 0.25rem;
+}
+
+/* ── Shared Invoice View ─────────────────────────────────────────────────── */
+.shared-invoice__brand {
+  color: inherit;
+  text-decoration: none;
+}
+.shared-invoice__brand:hover { text-decoration: none; }
+
+.shared-invoice__content {
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.shared-invoice__intro {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  max-width: 720px;
+}
+
+.shared-invoice__intro h2 {
+  font-size: 1.35rem;
+  line-height: 1.2;
+}
+
+.shared-invoice__intro p {
+  color: var(--text-secondary);
+  font-size: 0.95rem;
 }
 
 /* Milestones toggle */

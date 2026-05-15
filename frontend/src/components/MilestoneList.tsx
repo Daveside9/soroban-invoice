@@ -6,8 +6,9 @@ import { formatAmount } from '../services/contract';
 interface MilestoneListProps {
   summary: InvoiceSummary;
   walletAddress: string | null;
-  onSubmitMilestone: (index: number) => Promise<void>;
-  onApproveMilestone: (index: number) => Promise<void>;
+  onSubmitMilestone?: (index: number) => Promise<void>;
+  onApproveMilestone?: (index: number) => Promise<void>;
+  readOnly?: boolean;
 }
 
 export const MilestoneList: React.FC<MilestoneListProps> = ({
@@ -15,6 +16,7 @@ export const MilestoneList: React.FC<MilestoneListProps> = ({
   walletAddress,
   onSubmitMilestone,
   onApproveMilestone,
+  readOnly = false,
 }) => {
   const { invoice, milestones } = summary;
   const [loadingIndex, setLoadingIndex] = useState<number | null>(null);
@@ -23,17 +25,22 @@ export const MilestoneList: React.FC<MilestoneListProps> = ({
   const isClient = walletAddress === invoice.client;
 
   const canSubmit =
+    !readOnly &&
+    Boolean(onSubmitMilestone) &&
     isFreelancer &&
     (invoice.status === InvoiceStatus.InProgress ||
       invoice.status === InvoiceStatus.Funded);
 
   const canApprove =
+    !readOnly &&
+    Boolean(onApproveMilestone) &&
     isClient &&
     (invoice.status === InvoiceStatus.InProgress ||
       invoice.status === InvoiceStatus.Funded ||
       invoice.status === InvoiceStatus.UnderReview);
 
   const handleSubmit = async (index: number) => {
+    if (!onSubmitMilestone) return;
     setLoadingIndex(index);
     try {
       await onSubmitMilestone(index);
@@ -43,6 +50,7 @@ export const MilestoneList: React.FC<MilestoneListProps> = ({
   };
 
   const handleApprove = async (index: number) => {
+    if (!onApproveMilestone) return;
     setLoadingIndex(index);
     try {
       await onApproveMilestone(index);
