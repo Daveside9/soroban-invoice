@@ -679,6 +679,38 @@ a:hover { text-decoration: underline; }
   gap: 0.75rem;
 }
 
+.network-warning {
+  background: var(--warning-light);
+  border: 1px solid rgba(245,158,11,0.45);
+  border-radius: var(--radius-md);
+  padding: 1rem 1.25rem;
+  color: var(--warning);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.network-warning__content {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  color: var(--text-primary);
+}
+
+.network-warning__content span {
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+}
+
+.network-warning__actions {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
 /* ── Empty State ──────────────────────────────────────────────────────────── */
 .empty-state {
   display: flex;

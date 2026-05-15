@@ -6,6 +6,7 @@ import {
   formatAmount,
 } from '../services/contract';
 import type { PlatformStats } from '../types';
+import { NetworkMismatchBanner } from '../components/NetworkMismatchBanner';
 import { WalletButton } from '../components/WalletButton';
 import { FreelancerView } from './FreelancerView';
 import { ClientView } from './ClientView';
@@ -48,6 +49,9 @@ export const Dashboard: React.FC = () => {
         </div>
         <WalletButton />
       </header>
+      <NetworkMismatchBanner
+        expectedNetworkPassphrase={config.networkPassphrase}
+      />
 
       {/* Platform stats */}
       <section className="stats-section" aria-label="Platform statistics">

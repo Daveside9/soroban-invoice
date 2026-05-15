@@ -1,5 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import type { ContractConfig, InvoiceSummary, CreateInvoiceForm } from '../types';
+import type {
+  ContractConfig,
+  InvoiceSummary,
+  CreateInvoiceForm as CreateInvoiceFormValues,
+} from '../types';
 import { InvoiceStatus } from '../types';
 import {
   getFreelancerInvoices,
@@ -12,7 +16,6 @@ import {
   cancelInvoice,
   raiseDispute,
   parseAmount,
-  getContractConfig,
 } from '../services/contract';
 import { InvoiceCard } from '../components/InvoiceCard';
 import { CreateInvoiceForm } from '../components/CreateInvoiceForm';
@@ -57,7 +60,7 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
     loadInvoices();
   }, [loadInvoices]);
 
-  const handleCreate = async (form: CreateInvoiceForm) => {
+  const handleCreate = async (form: CreateInvoiceFormValues) => {
     const dueTimestamp = BigInt(Math.floor(new Date(form.dueDate).getTime() / 1000));
     await createInvoice(config, walletAddress, {
       client: form.clientAddress,
