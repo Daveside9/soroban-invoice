@@ -12,6 +12,7 @@ import {
   resolveDispute,
   refundInvoice,
 } from '../services/contract';
+import { useInvoicePolling } from '../hooks/useInvoicePolling';
 import { InvoiceCard } from '../components/InvoiceCard';
 
 interface ClientViewProps {
@@ -52,6 +53,8 @@ export const ClientView: React.FC<ClientViewProps> = ({
   useEffect(() => {
     loadInvoices();
   }, [loadInvoices]);
+
+  useInvoicePolling(loadInvoices);
 
   const makeHandlers = (summary: InvoiceSummary) => {
     const id = summary.invoice.id;
