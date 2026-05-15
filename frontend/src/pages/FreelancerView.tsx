@@ -1,5 +1,9 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import type { ContractConfig, InvoiceSummary, CreateInvoiceForm } from '../types';
+import type {
+  ContractConfig,
+  InvoiceSummary,
+  CreateInvoiceForm as CreateInvoiceFormValues,
+} from '../types';
 import { InvoiceStatus } from '../types';
 import {
   getFreelancerInvoices,
@@ -12,8 +16,8 @@ import {
   cancelInvoice,
   raiseDispute,
   parseAmount,
-  getContractConfig,
 } from '../services/contract';
+import { downloadInvoiceCsv } from '../services/csvExport';
 import { InvoiceCard } from '../components/InvoiceCard';
 import { CreateInvoiceForm } from '../components/CreateInvoiceForm';
 
@@ -57,7 +61,7 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
     loadInvoices();
   }, [loadInvoices]);
 
-  const handleCreate = async (form: CreateInvoiceForm) => {
+  const handleCreate = async (form: CreateInvoiceFormValues) => {
     const dueTimestamp = BigInt(Math.floor(new Date(form.dueDate).getTime() / 1000));
     await createInvoice(config, walletAddress, {
       client: form.clientAddress,
@@ -127,13 +131,24 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
     <div className="view-panel">
       <div className="view-panel__header">
         <h2 className="view-panel__title">My Invoices</h2>
-        <button
-          className="btn-primary"
-          onClick={() => setShowCreateForm(true)}
-          aria-label="Create new invoice"
-        >
-          + Create Invoice
-        </button>
+        <div className="view-panel__actions">
+          <button
+            className="btn-outline"
+            onClick={() => downloadInvoiceCsv(summaries)}
+            disabled={summaries.length === 0}
+            aria-label="Export invoice history as CSV"
+            title={summaries.length === 0 ? 'No invoices to export' : 'Export CSV'}
+          >
+            Export CSV
+          </button>
+          <button
+            className="btn-primary"
+            onClick={() => setShowCreateForm(true)}
+            aria-label="Create new invoice"
+          >
+            + Create Invoice
+          </button>
+        </div>
       </div>
 
       {showCreateForm && (
