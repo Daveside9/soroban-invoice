@@ -75,6 +75,13 @@ export interface PlatformStats {
   disputedInvoices: number;
 }
 
+export interface InvoiceActivityEntry {
+  id: string;
+  timestamp: string;
+  eventType: string;
+  actorAddress: string | null;
+}
+
 // ── Wallet ────────────────────────────────────────────────────────────────────
 
 export interface WalletState {

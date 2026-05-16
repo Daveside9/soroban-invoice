@@ -471,6 +471,102 @@ a:hover { text-decoration: underline; }
 .milestone-badge--submitted { background: var(--warning-light); color: var(--warning); }
 .milestone-badge--pending   { background: var(--bg-base); color: var(--text-muted); border: 1px solid var(--border); }
 
+/* ── Activity Log ────────────────────────────────────────────────────────── */
+.invoice-card__activity {
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.activity-toggle {
+  align-self: flex-start;
+}
+
+.activity-log {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 1rem;
+}
+
+.activity-log__header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+
+.activity-log__title {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+
+.activity-log__timeline {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+}
+
+.activity-log__item {
+  display: grid;
+  grid-template-columns: 12px 1fr;
+  gap: 0.75rem;
+  align-items: start;
+}
+
+.activity-log__marker {
+  width: 9px;
+  height: 9px;
+  border-radius: 50%;
+  background: var(--accent);
+  margin-top: 0.45rem;
+  box-shadow: 0 0 0 3px var(--accent-light);
+}
+
+.activity-log__content {
+  min-width: 0;
+}
+
+.activity-log__row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 1rem;
+  flex-wrap: wrap;
+}
+
+.activity-log__event {
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.activity-log__time {
+  color: var(--text-muted);
+  font-size: 0.78rem;
+}
+
+.activity-log__actor {
+  color: var(--text-secondary);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+.activity-log__loading,
+.activity-log__empty {
+  color: var(--text-muted);
+  font-size: 0.84rem;
+}
+
+.activity-log__loading {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
 /* ── Status Badge ─────────────────────────────────────────────────────────── */
 .status-badge {
   display: inline-flex;

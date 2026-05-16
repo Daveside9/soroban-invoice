@@ -1,13 +1,15 @@
 import React, { useState } from 'react';
 import { format } from 'date-fns';
-import type { InvoiceSummary } from '../types';
+import type { ContractConfig, InvoiceSummary } from '../types';
 import { InvoiceStatus } from '../types';
 import { StatusBadge } from './StatusBadge';
 import { MilestoneList } from './MilestoneList';
 import { formatAmount, truncateAddress } from '../services/contract';
+import { InvoiceActivityLog } from './InvoiceActivityLog';
 
 interface InvoiceCardProps {
   summary: InvoiceSummary;
+  config: ContractConfig;
   walletAddress: string | null;
   adminAddress?: string;
   onFund?: () => Promise<void>;
@@ -24,6 +26,7 @@ interface InvoiceCardProps {
 
 export const InvoiceCard: React.FC<InvoiceCardProps> = ({
   summary,
+  config,
   walletAddress,
   adminAddress,
   onFund,
@@ -45,6 +48,7 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
   const [refundPct, setRefundPct] = useState(50);
   const [resolution, setResolution] = useState('');
   const [expanded, setExpanded] = useState(false);
+  const [activityExpanded, setActivityExpanded] = useState(false);
 
   const isFreelancer = walletAddress === invoice.freelancer;
   const isClient = walletAddress === invoice.client;
@@ -208,6 +212,24 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
           )}
         </div>
       )}
+
+      <div className="invoice-card__activity">
+        <button
+          className="btn-outline btn-sm activity-toggle"
+          onClick={() => setActivityExpanded(!activityExpanded)}
+          aria-expanded={activityExpanded}
+          aria-controls={`activity-log-${invoice.id}`}
+        >
+          {activityExpanded ? 'Hide activity' : 'Show activity'}
+        </button>
+        {activityExpanded && (
+          <InvoiceActivityLog
+            config={config}
+            invoiceId={invoice.id}
+            panelId={`activity-log-${invoice.id}`}
+          />
+        )}
+      </div>
 
       {/* Actions */}
       <div className="invoice-card__actions">
