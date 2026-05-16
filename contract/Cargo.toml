@@ -17,6 +17,7 @@ testutils = ["soroban-sdk/testutils"]
 soroban-sdk = { version = "21.0.0", features = [] }
 
 [dev-dependencies]
+proptest = "1"
 soroban-sdk = { version = "21.0.0", features = ["testutils"] }
 
 [profile.release]
