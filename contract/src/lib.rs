@@ -20,6 +20,7 @@ use types::{
 
 pub const MAX_TITLE_LEN: u32 = 64;
 pub const MAX_DESC_LEN: u32 = 256;
+pub const MAX_NOTES_LEN: u32 = 512;
 pub const MAX_FEE_RATE: u32 = 500; // 5%
 
 #[contract]
@@ -141,6 +142,7 @@ impl InvoiceContract {
         token: Address,
         title: soroban_sdk::String,
         description: soroban_sdk::String,
+        notes: Option<soroban_sdk::String>,
         total_amount: i128,
         due_date: u64,
         milestones: Vec<MilestoneInput>,
@@ -158,6 +160,11 @@ impl InvoiceContract {
         }
         if description.len() > MAX_DESC_LEN {
             return Err(InvoiceError::DescriptionTooLong);
+        }
+        if let Some(ref invoice_notes) = notes {
+            if invoice_notes.len() > MAX_NOTES_LEN {
+                return Err(InvoiceError::NotesTooLong);
+            }
         }
         if total_amount <= 0 {
             return Err(InvoiceError::InvalidAmount);
@@ -192,6 +199,7 @@ impl InvoiceContract {
             token,
             title,
             description,
+            notes,
             total_amount,
             funded_amount: 0,
             released_amount: 0,

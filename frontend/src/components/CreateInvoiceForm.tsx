@@ -14,6 +14,7 @@ const emptyForm = (): FormData => ({
   clientAddress: '',
   title: '',
   description: '',
+  notes: '',
   totalAmount: '',
   dueDate: format(addDays(new Date(), 30), 'yyyy-MM-dd'),
   milestones: [],
@@ -73,6 +74,7 @@ export const CreateInvoiceForm: React.FC<CreateInvoiceFormProps> = ({
     if (form.title.length > 64) newErrors.title = 'Title must be 64 characters or less';
     if (!form.description.trim()) newErrors.description = 'Description is required';
     if (form.description.length > 256) newErrors.description = 'Description must be 256 characters or less';
+    if (form.notes.length > 512) newErrors.notes = 'Notes must be 512 characters or less';
 
     if (!form.clientAddress.trim()) {
       newErrors.clientAddress = 'Client address is required';
@@ -184,6 +186,29 @@ export const CreateInvoiceForm: React.FC<CreateInvoiceFormProps> = ({
           </span>
         )}
         <span className="form-hint">{form.description.length}/256</span>
+      </div>
+
+      {/* Notes */}
+      <div className="form-field">
+        <label htmlFor="invoice-notes" className="form-label">
+          Notes (optional)
+        </label>
+        <textarea
+          id="invoice-notes"
+          className={`form-textarea ${errors.notes ? 'form-input--error' : ''}`}
+          value={form.notes}
+          onChange={(e) => updateField('notes', e.target.value)}
+          placeholder="Private notes for the freelancer and client..."
+          maxLength={512}
+          rows={3}
+          aria-describedby={errors.notes ? 'notes-error' : undefined}
+        />
+        {errors.notes && (
+          <span id="notes-error" className="form-error" role="alert">
+            {errors.notes}
+          </span>
+        )}
+        <span className="form-hint">{form.notes.length}/512</span>
       </div>
 
       {/* Client address */}

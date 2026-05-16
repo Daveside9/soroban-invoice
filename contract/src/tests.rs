@@ -132,6 +132,7 @@ fn test_create_invoice_no_milestones() {
         &t.token_id,
         &String::from_str(&t.env, "Build a website"),
         &String::from_str(&t.env, "Full stack web application"),
+        &None,
         &1_000_0000000i128,
         &future_due_date(&t),
         &milestones,
@@ -145,6 +146,46 @@ fn test_create_invoice_no_milestones() {
     assert_eq!(summary.invoice.status, InvoiceStatus::Draft);
     assert_eq!(summary.invoice.milestone_count, 0u32);
     assert_eq!(summary.milestones.len(), 0u32);
+    assert_eq!(summary.invoice.notes, None);
+}
+
+#[test]
+fn test_create_invoice_with_notes() {
+    let t = setup();
+    init(&t);
+    let c = client_for(&t);
+
+    let milestones: Vec<MilestoneInput> = Vec::new(&t.env);
+    let notes = Some(String::from_str(&t.env, "Share design files before final delivery."));
+    let id = c.create_invoice(
+        &t.client,
+        &t.token_id,
+        &String::from_str(&t.env, "Design Work"),
+        &String::from_str(&t.env, "Landing page assets"),
+        &notes,
+        &1_000_0000000i128,
+        &future_due_date(&t),
+        &milestones,
+    );
+
+    let summary = c.get_invoice(&id);
+    assert_eq!(summary.invoice.notes, notes);
+
+    let long_notes = Some(String::from_str(
+        &t.env,
+        "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+    ));
+    let result = c.try_create_invoice(
+        &t.client,
+        &t.token_id,
+        &String::from_str(&t.env, "Too Long"),
+        &String::from_str(&t.env, "Notes too long"),
+        &long_notes,
+        &1_000_0000000i128,
+        &future_due_date(&t),
+        &milestones,
+    );
+    assert_eq!(result, Err(Ok(InvoiceError::NotesTooLong)));
 }
 
 #[test]
@@ -161,6 +202,7 @@ fn test_create_invoice_with_milestones() {
         &t.token_id,
         &String::from_str(&t.env, "Design + Dev + Deploy"),
         &String::from_str(&t.env, "Three phase project"),
+        &None,
         &total,
         &future_due_date(&t),
         &milestones,
@@ -185,6 +227,7 @@ fn test_fund_invoice() {
         &t.token_id,
         &String::from_str(&t.env, "Logo Design"),
         &String::from_str(&t.env, "Brand identity package"),
+        &None,
         &total,
         &future_due_date(&t),
         &milestones,
@@ -221,6 +264,7 @@ fn test_full_lifecycle_no_milestones() {
         &t.token_id,
         &String::from_str(&t.env, "Full Stack App"),
         &String::from_str(&t.env, "Complete web application"),
+        &None,
         &total,
         &future_due_date(&t),
         &milestones,
@@ -273,6 +317,7 @@ fn test_full_lifecycle_with_milestones() {
         &t.token_id,
         &String::from_str(&t.env, "Three Phase Project"),
         &String::from_str(&t.env, "Design, develop, deploy"),
+        &None,
         &total,
         &future_due_date(&t),
         &milestones,
@@ -311,6 +356,7 @@ fn test_cancel_before_funding() {
         &t.token_id,
         &String::from_str(&t.env, "Cancelled Project"),
         &String::from_str(&t.env, "Will be cancelled"),
+        &None,
         &100_0000000i128,
         &future_due_date(&t),
         &milestones,
@@ -337,6 +383,7 @@ fn test_refund_funded_invoice() {
         &t.token_id,
         &String::from_str(&t.env, "Refund Test"),
         &String::from_str(&t.env, "Will be refunded"),
+        &None,
         &total,
         &future_due_date(&t),
         &milestones,
@@ -365,6 +412,7 @@ fn test_raise_and_resolve_dispute_full_refund() {
         &t.token_id,
         &String::from_str(&t.env, "Disputed Invoice"),
         &String::from_str(&t.env, "Work not delivered"),
+        &None,
         &total,
         &future_due_date(&t),
         &milestones,
@@ -407,6 +455,7 @@ fn test_raise_and_resolve_dispute_split() {
         &t.token_id,
         &String::from_str(&t.env, "Split Dispute"),
         &String::from_str(&t.env, "Partial work done"),
+        &None,
         &total,
         &future_due_date(&t),
         &milestones,
@@ -447,6 +496,7 @@ fn test_raise_and_resolve_dispute_full_release() {
         &t.token_id,
         &String::from_str(&t.env, "Full Release Dispute"),
         &String::from_str(&t.env, "Freelancer wins"),
+        &None,
         &total,
         &future_due_date(&t),
         &milestones,
@@ -480,6 +530,7 @@ fn test_only_client_can_fund() {
         &t.token_id,
         &String::from_str(&t.env, "Auth Test"),
         &String::from_str(&t.env, "Testing auth"),
+        &None,
         &100_0000000i128,
         &future_due_date(&t),
         &milestones,
@@ -513,6 +564,7 @@ fn test_only_freelancer_can_submit() {
         &t.token_id,
         &String::from_str(&t.env, "Submit Auth Test"),
         &String::from_str(&t.env, "Testing submit auth"),
+        &None,
         &100_0000000i128,
         &future_due_date(&t),
         &milestones,
@@ -538,6 +590,7 @@ fn test_only_client_can_approve() {
         &t.token_id,
         &String::from_str(&t.env, "Approve Auth Test"),
         &String::from_str(&t.env, "Testing approve auth"),
+        &None,
         &100_0000000i128,
         &future_due_date(&t),
         &milestones,
@@ -564,6 +617,7 @@ fn test_duplicate_dispute_fails() {
         &t.token_id,
         &String::from_str(&t.env, "Duplicate Dispute"),
         &String::from_str(&t.env, "Testing duplicate dispute"),
+        &None,
         &100_0000000i128,
         &future_due_date(&t),
         &milestones,
@@ -606,6 +660,7 @@ fn test_pause_blocks_operations() {
         &t.token_id,
         &String::from_str(&t.env, "Paused Test"),
         &String::from_str(&t.env, "Should fail"),
+        &None,
         &100_0000000i128,
         &future_due_date(&t),
         &milestones,
@@ -619,6 +674,7 @@ fn test_pause_blocks_operations() {
         &t.token_id,
         &String::from_str(&t.env, "After Unpause"),
         &String::from_str(&t.env, "Should succeed"),
+        &None,
         &100_0000000i128,
         &future_due_date(&t),
         &milestones,
@@ -641,6 +697,7 @@ fn test_milestone_amounts_must_sum_to_total() {
         &t.token_id,
         &String::from_str(&t.env, "Bad Milestones"),
         &String::from_str(&t.env, "Milestones don't sum"),
+        &None,
         &total,
         &future_due_date(&t),
         &bad_milestones,
@@ -654,6 +711,7 @@ fn test_milestone_amounts_must_sum_to_total() {
         &t.token_id,
         &String::from_str(&t.env, "Good Milestones"),
         &String::from_str(&t.env, "Milestones sum correctly"),
+        &None,
         &total,
         &future_due_date(&t),
         &good_milestones,
@@ -675,6 +733,7 @@ fn test_platform_stats() {
         &t.token_id,
         &String::from_str(&t.env, "Invoice 1"),
         &String::from_str(&t.env, "First invoice"),
+        &None,
         &500_0000000i128,
         &future_due_date(&t),
         &milestones,
@@ -684,6 +743,7 @@ fn test_platform_stats() {
         &t.token_id,
         &String::from_str(&t.env, "Invoice 2"),
         &String::from_str(&t.env, "Second invoice"),
+        &None,
         &300_0000000i128,
         &future_due_date(&t),
         &milestones,

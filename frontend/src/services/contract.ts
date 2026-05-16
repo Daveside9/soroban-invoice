@@ -35,7 +35,7 @@ async function buildAndSubmit(
   config: ContractConfig,
   walletAddress: string,
   operation: xdr.Operation
-): Promise<SorobanRpc.Api.GetTransactionResponse> {
+): Promise<SorobanRpc.Api.GetSuccessfulTransactionResponse> {
   const server = getServer(config);
   const account = await server.getAccount(walletAddress);
 
@@ -84,7 +84,7 @@ async function buildAndSubmit(
     throw new Error(`Transaction did not succeed: ${getResult.status}`);
   }
 
-  return getResult;
+  return getResult as SorobanRpc.Api.GetSuccessfulTransactionResponse;
 }
 
 async function simulateAndRead<T>(
@@ -133,6 +133,7 @@ function parseInvoice(val: xdr.ScVal): Invoice {
     token: native.token as string,
     title: native.title as string,
     description: native.description as string,
+    notes: typeof native.notes === 'string' ? native.notes : null,
     totalAmount: BigInt(native.total_amount as string | number),
     fundedAmount: BigInt(native.funded_amount as string | number),
     releasedAmount: BigInt(native.released_amount as string | number),
@@ -224,6 +225,7 @@ export async function createInvoice(
     token: string;
     title: string;
     description: string;
+    notes?: string | null;
     totalAmount: bigint;
     dueDate: bigint;
     milestones: MilestoneForm[];
@@ -252,6 +254,9 @@ export async function createInvoice(
     Address.fromString(params.token).toScVal(),
     xdr.ScVal.scvString(params.title),
     xdr.ScVal.scvString(params.description),
+    params.notes?.trim()
+      ? xdr.ScVal.scvString(params.notes.trim())
+      : nativeToScVal(null),
     nativeToScVal(params.totalAmount, { type: 'i128' }),
     nativeToScVal(params.dueDate, { type: 'u64' }),
     milestonesScVal

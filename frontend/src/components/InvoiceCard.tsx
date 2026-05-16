@@ -45,6 +45,7 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
   const [refundPct, setRefundPct] = useState(50);
   const [resolution, setResolution] = useState('');
   const [expanded, setExpanded] = useState(false);
+  const [notesExpanded, setNotesExpanded] = useState(false);
 
   const isFreelancer = walletAddress === invoice.freelancer;
   const isClient = walletAddress === invoice.client;
@@ -183,6 +184,25 @@ export const InvoiceCard: React.FC<InvoiceCardProps> = ({
               onSubmitMilestone={onSubmitMilestone}
               onApproveMilestone={onApproveMilestone}
             />
+          )}
+        </div>
+      )}
+
+      {invoice.notes && (
+        <div className="invoice-card__notes">
+          <button
+            className="btn-outline btn-sm notes-toggle"
+            onClick={() => setNotesExpanded(!notesExpanded)}
+            aria-expanded={notesExpanded}
+            aria-controls={`invoice-notes-${invoice.id}`}
+          >
+            {notesExpanded ? 'Hide notes' : 'Show notes'}
+          </button>
+          {notesExpanded && (
+            <div id={`invoice-notes-${invoice.id}`} className="notes-panel">
+              <h4 className="notes-panel__title">Notes</h4>
+              <p className="notes-panel__body">{invoice.notes}</p>
+            </div>
           )}
         </div>
       )}

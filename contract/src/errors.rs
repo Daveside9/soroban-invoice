@@ -28,4 +28,5 @@ pub enum InvoiceError {
     InvalidMilestoneCount = 23,
     DueDateInPast = 24,
     InvalidRefundPct = 25,
+    NotesTooLong = 26,
 }

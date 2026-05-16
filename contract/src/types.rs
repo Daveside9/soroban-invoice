@@ -22,6 +22,7 @@ pub struct Invoice {
     pub token: Address,
     pub title: String,
     pub description: String,
+    pub notes: Option<String>,
     pub total_amount: i128,
     pub funded_amount: i128,
     pub released_amount: i128,
