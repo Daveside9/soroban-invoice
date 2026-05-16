@@ -598,32 +598,159 @@ fn test_pause_blocks_operations() {
     init(&t);
     let c = client_for(&t);
 
-    c.pause();
+    let empty_milestones: Vec<MilestoneInput> = Vec::new(&t.env);
+    let one_milestone = make_milestones(&t.env, &[100_0000000]);
 
-    let milestones: Vec<MilestoneInput> = Vec::new(&t.env);
-    let result = c.try_create_invoice(
+    let draft_for_fund = c.create_invoice(
         &t.client,
         &t.token_id,
-        &String::from_str(&t.env, "Paused Test"),
-        &String::from_str(&t.env, "Should fail"),
+        &String::from_str(&t.env, "Pause Fund"),
+        &String::from_str(&t.env, "Fund while paused"),
         &100_0000000i128,
         &future_due_date(&t),
-        &milestones,
+        &empty_milestones,
     );
-    assert_eq!(result, Err(Ok(InvoiceError::ContractPaused)));
 
-    // Unpause and verify it works again
+    let funded_for_start = c.create_invoice(
+        &t.client,
+        &t.token_id,
+        &String::from_str(&t.env, "Pause Start"),
+        &String::from_str(&t.env, "Start while paused"),
+        &100_0000000i128,
+        &future_due_date(&t),
+        &empty_milestones,
+    );
+    c.fund_invoice(&funded_for_start);
+
+    let in_progress_for_submit = c.create_invoice(
+        &t.client,
+        &t.token_id,
+        &String::from_str(&t.env, "Pause Submit"),
+        &String::from_str(&t.env, "Submit while paused"),
+        &100_0000000i128,
+        &future_due_date(&t),
+        &empty_milestones,
+    );
+    c.fund_invoice(&in_progress_for_submit);
+    c.start_work(&in_progress_for_submit);
+
+    let milestone_for_submit = c.create_invoice(
+        &t.client,
+        &t.token_id,
+        &String::from_str(&t.env, "Pause Submit Milestone"),
+        &String::from_str(&t.env, "Submit milestone while paused"),
+        &100_0000000i128,
+        &future_due_date(&t),
+        &one_milestone,
+    );
+    c.fund_invoice(&milestone_for_submit);
+
+    let submitted_milestone_for_approve = c.create_invoice(
+        &t.client,
+        &t.token_id,
+        &String::from_str(&t.env, "Pause Approve Milestone"),
+        &String::from_str(&t.env, "Approve milestone while paused"),
+        &100_0000000i128,
+        &future_due_date(&t),
+        &one_milestone,
+    );
+    c.fund_invoice(&submitted_milestone_for_approve);
+    c.submit_milestone(&submitted_milestone_for_approve, &0u32);
+
+    let under_review_for_approve = c.create_invoice(
+        &t.client,
+        &t.token_id,
+        &String::from_str(&t.env, "Pause Approve"),
+        &String::from_str(&t.env, "Approve invoice while paused"),
+        &100_0000000i128,
+        &future_due_date(&t),
+        &empty_milestones,
+    );
+    c.fund_invoice(&under_review_for_approve);
+    c.start_work(&under_review_for_approve);
+    c.submit_work(&under_review_for_approve);
+
+    let draft_for_cancel = c.create_invoice(
+        &t.client,
+        &t.token_id,
+        &String::from_str(&t.env, "Pause Cancel"),
+        &String::from_str(&t.env, "Cancel while paused"),
+        &100_0000000i128,
+        &future_due_date(&t),
+        &empty_milestones,
+    );
+
+    let funded_for_dispute = c.create_invoice(
+        &t.client,
+        &t.token_id,
+        &String::from_str(&t.env, "Pause Dispute"),
+        &String::from_str(&t.env, "Dispute while paused"),
+        &100_0000000i128,
+        &future_due_date(&t),
+        &empty_milestones,
+    );
+    c.fund_invoice(&funded_for_dispute);
+
+    c.pause();
+
+    let paused_create = c.try_create_invoice(
+        &t.client,
+        &t.token_id,
+        &String::from_str(&t.env, "Paused Create"),
+        &String::from_str(&t.env, "Create while paused"),
+        &100_0000000i128,
+        &future_due_date(&t),
+        &empty_milestones,
+    );
+    assert_eq!(paused_create, Err(Ok(InvoiceError::ContractPaused)));
+    assert_eq!(c.try_fund_invoice(&draft_for_fund), Err(Ok(InvoiceError::ContractPaused)));
+    assert_eq!(c.try_start_work(&funded_for_start), Err(Ok(InvoiceError::ContractPaused)));
+    assert_eq!(c.try_submit_work(&in_progress_for_submit), Err(Ok(InvoiceError::ContractPaused)));
+    assert_eq!(c.try_submit_milestone(&milestone_for_submit, &0u32), Err(Ok(InvoiceError::ContractPaused)));
+    assert_eq!(c.try_approve_invoice(&under_review_for_approve), Err(Ok(InvoiceError::ContractPaused)));
+    assert_eq!(c.try_approve_milestone(&submitted_milestone_for_approve, &0u32), Err(Ok(InvoiceError::ContractPaused)));
+    assert_eq!(c.try_cancel_invoice(&draft_for_cancel), Err(Ok(InvoiceError::ContractPaused)));
+    assert_eq!(
+        c.try_raise_dispute(&funded_for_dispute, &String::from_str(&t.env, "Paused dispute")),
+        Err(Ok(InvoiceError::ContractPaused))
+    );
+
     c.unpause();
-    let id = c.create_invoice(
+
+    let created_after_unpause = c.create_invoice(
         &t.client,
         &t.token_id,
         &String::from_str(&t.env, "After Unpause"),
-        &String::from_str(&t.env, "Should succeed"),
+        &String::from_str(&t.env, "Create succeeds"),
         &100_0000000i128,
         &future_due_date(&t),
-        &milestones,
+        &empty_milestones,
     );
-    assert_eq!(id, 1u64);
+    assert!(created_after_unpause > 0);
+
+    c.fund_invoice(&draft_for_fund);
+    assert_eq!(c.get_invoice(&draft_for_fund).invoice.status, InvoiceStatus::Funded);
+
+    c.start_work(&funded_for_start);
+    assert_eq!(c.get_invoice(&funded_for_start).invoice.status, InvoiceStatus::InProgress);
+
+    c.submit_work(&in_progress_for_submit);
+    assert_eq!(c.get_invoice(&in_progress_for_submit).invoice.status, InvoiceStatus::UnderReview);
+
+    c.submit_milestone(&milestone_for_submit, &0u32);
+    assert!(c.get_milestone(&milestone_for_submit, &0u32).submitted);
+
+    c.approve_invoice(&under_review_for_approve);
+    assert_eq!(c.get_invoice(&under_review_for_approve).invoice.status, InvoiceStatus::Completed);
+
+    c.approve_milestone(&submitted_milestone_for_approve, &0u32);
+    assert_eq!(c.get_invoice(&submitted_milestone_for_approve).invoice.status, InvoiceStatus::Completed);
+
+    c.cancel_invoice(&draft_for_cancel);
+    assert_eq!(c.get_invoice(&draft_for_cancel).invoice.status, InvoiceStatus::Cancelled);
+
+    c.raise_dispute(&funded_for_dispute, &String::from_str(&t.env, "Unpaused dispute"));
+    assert_eq!(c.get_invoice(&funded_for_dispute).invoice.status, InvoiceStatus::Disputed);
 }
 
 #[test]
