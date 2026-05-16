@@ -595,6 +595,16 @@ impl InvoiceContract {
         })
     }
 
+    pub fn extend_invoice_ttl(env: Env, invoice_id: u64) -> Result<(), InvoiceError> {
+        Self::require_initialized(&env)?;
+        if !has_invoice(&env, invoice_id) {
+            return Err(InvoiceError::InvoiceNotFound);
+        }
+
+        extend_invoice_storage_ttl(&env, invoice_id);
+        Ok(())
+    }
+
     pub fn get_freelancer_invoices(env: Env, freelancer: Address) -> Vec<u64> {
         get_freelancer_invoices(&env, &freelancer)
     }
