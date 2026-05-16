@@ -7,6 +7,8 @@ import {
 } from '../services/contract';
 import type { PlatformStats } from '../types';
 import { WalletButton } from '../components/WalletButton';
+import { NotificationStack } from '../components/NotificationStack';
+import { useNotifications } from '../hooks/useNotifications';
 import { FreelancerView } from './FreelancerView';
 import { ClientView } from './ClientView';
 
@@ -17,6 +19,7 @@ export const Dashboard: React.FC = () => {
   const [stats, setStats] = useState<PlatformStats | null>(null);
   const [statsLoading, setStatsLoading] = useState(false);
   const [activeTab, setActiveTab] = useState<Tab>('freelancer');
+  const { notifications, addNotification, dismissNotification } = useNotifications();
 
   const config = getContractConfig();
 
@@ -39,6 +42,11 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div className="dashboard">
+      <NotificationStack
+        notifications={notifications}
+        onDismiss={dismissNotification}
+      />
+
       {/* Header */}
       <header className="dashboard__header">
         <div className="dashboard__brand">
@@ -145,6 +153,7 @@ export const Dashboard: React.FC = () => {
                 walletAddress={address!}
                 config={config}
                 onRefresh={loadStats}
+                onNotify={addNotification}
               />
             )}
           </div>
@@ -159,6 +168,7 @@ export const Dashboard: React.FC = () => {
                 walletAddress={address!}
                 config={config}
                 onRefresh={loadStats}
+                onNotify={addNotification}
               />
             )}
           </div>

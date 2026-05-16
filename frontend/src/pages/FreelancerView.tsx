@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import type { ContractConfig, InvoiceSummary, CreateInvoiceForm } from '../types';
 import { InvoiceStatus } from '../types';
+import type { NotificationTone } from '../hooks/useNotifications';
 import {
   getFreelancerInvoices,
   getInvoice,
@@ -21,6 +22,7 @@ interface FreelancerViewProps {
   walletAddress: string;
   config: ContractConfig;
   onRefresh?: () => void;
+  onNotify?: (message: string, tone?: NotificationTone) => void;
 }
 
 type StatusFilter = 'all' | InvoiceStatus;
@@ -29,6 +31,7 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
   walletAddress,
   config,
   onRefresh,
+  onNotify,
 }) => {
   const [summaries, setSummaries] = useState<InvoiceSummary[]>([]);
   const [loading, setLoading] = useState(false);
@@ -87,6 +90,7 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
       },
       onSubmitWork: async () => {
         await submitWork(config, walletAddress, id);
+        onNotify?.('Work submitted for review.', 'info');
         await refresh();
       },
       onCancel: async () => {
@@ -95,10 +99,12 @@ export const FreelancerView: React.FC<FreelancerViewProps> = ({
       },
       onRaiseDispute: async (reason: string) => {
         await raiseDispute(config, walletAddress, id, reason);
+        onNotify?.('Dispute raised.', 'warning');
         await refresh();
       },
       onSubmitMilestone: async (index: number) => {
         await submitMilestone(config, walletAddress, id, index);
+        onNotify?.('Milestone work submitted for review.', 'info');
         await refresh();
       },
       onApproveMilestone: async (index: number) => {
