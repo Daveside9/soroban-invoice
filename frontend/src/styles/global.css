@@ -593,6 +593,83 @@ a:hover { text-decoration: underline; }
 }
 @media (max-width: 480px) { .form-row { grid-template-columns: 1fr; } }
 
+/* Address book */
+.address-book-field { position: relative; }
+.address-book-dropdown {
+  position: absolute;
+  inset: calc(100% + 0.25rem) 0 auto;
+  z-index: 5;
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  box-shadow: var(--shadow-md);
+  overflow: hidden;
+}
+.address-book-option,
+.address-book-list__select {
+  width: 100%;
+  background: transparent;
+  border: 0;
+  color: var(--text-primary);
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  padding: 0.55rem 0.75rem;
+  text-align: left;
+}
+.address-book-option:hover,
+.address-book-option:focus,
+.address-book-list__select:hover,
+.address-book-list__select:focus {
+  background: var(--bg-hover);
+  outline: none;
+}
+.address-book-option__nickname,
+.address-book-list__select span:first-child {
+  font-size: 0.85rem;
+  font-weight: 600;
+}
+.address-book-option__address,
+.address-book-list__select span:last-child {
+  color: var(--text-muted);
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  overflow-wrap: anywhere;
+}
+.address-book-actions { display: flex; justify-content: flex-start; }
+.address-book-panel {
+  background: var(--bg-elevated);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  display: flex;
+  flex-direction: column;
+  gap: 0.75rem;
+  padding: 0.85rem;
+}
+.address-book-panel__header,
+.address-book-panel__form,
+.address-book-list__item {
+  align-items: center;
+  display: flex;
+  gap: 0.5rem;
+}
+.address-book-panel__header { justify-content: space-between; }
+.address-book-panel__form { flex-wrap: wrap; }
+.address-book-panel__form .form-input { min-width: 180px; flex: 1; }
+.address-book-list {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  list-style: none;
+}
+.address-book-list__item {
+  background: var(--bg-base);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding-right: 0.4rem;
+}
+
 /* Milestones editor */
 .milestones-header {
   display: flex;
