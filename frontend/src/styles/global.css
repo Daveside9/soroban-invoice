@@ -607,6 +607,7 @@ a:hover { text-decoration: underline; }
   flex-wrap: wrap;
 }
 .milestone-editor-index { font-size: 0.78rem; color: var(--text-muted); font-family: var(--font-mono); min-width: 24px; }
+.milestone-reorder-controls { display: flex; gap: 0.25rem; }
 .milestones-summary {
   display: flex;
   justify-content: space-between;

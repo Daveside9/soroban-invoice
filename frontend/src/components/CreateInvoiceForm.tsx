@@ -47,6 +47,20 @@ export const CreateInvoiceForm: React.FC<CreateInvoiceFormProps> = ({
     }));
   };
 
+  const moveMilestone = (index: number, direction: -1 | 1) => {
+    setForm((prev) => {
+      const targetIndex = index + direction;
+      if (targetIndex < 0 || targetIndex >= prev.milestones.length) {
+        return prev;
+      }
+
+      const milestones = [...prev.milestones];
+      const [moved] = milestones.splice(index, 1);
+      milestones.splice(targetIndex, 0, moved);
+      return { ...prev, milestones };
+    });
+  };
+
   const updateMilestone = (index: number, field: keyof MilestoneForm, value: string) => {
     setForm((prev) => {
       const milestones = [...prev.milestones];
@@ -272,6 +286,26 @@ export const CreateInvoiceForm: React.FC<CreateInvoiceFormProps> = ({
             {form.milestones.map((m, i) => (
               <div key={i} className="milestone-editor-row">
                 <span className="milestone-editor-index">#{i + 1}</span>
+                <div className="milestone-reorder-controls" aria-label={`Reorder milestone ${i + 1}`}>
+                  <button
+                    type="button"
+                    className="btn-outline btn-sm btn-icon"
+                    onClick={() => moveMilestone(i, -1)}
+                    disabled={i === 0}
+                    aria-label={`Move milestone ${i + 1} up`}
+                  >
+                    ↑
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-outline btn-sm btn-icon"
+                    onClick={() => moveMilestone(i, 1)}
+                    disabled={i === form.milestones.length - 1}
+                    aria-label={`Move milestone ${i + 1} down`}
+                  >
+                    ↓
+                  </button>
+                </div>
                 <input
                   type="text"
                   className="form-input"
