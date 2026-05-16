@@ -1,5 +1,6 @@
 #![cfg(test)]
 
+use proptest::prelude::*;
 use soroban_sdk::{
     testutils::{Address as _, Ledger, LedgerInfo},
     token, Address, Env, String, Vec,
@@ -590,6 +591,28 @@ fn test_fee_calculation() {
     assert_eq!(calculate_fee(1_000_0000000, 0), 0);
     // zero amount
     assert_eq!(calculate_fee(0, 50), 0);
+}
+
+const MAX_PROPTEST_AMOUNT: i128 = 1_000_000_000_000_000_000;
+
+proptest! {
+    #[test]
+    fn calculate_fee_is_never_negative(amount in 0i128..=MAX_PROPTEST_AMOUNT, fee_rate in 0u32..=10_000u32) {
+        let fee = crate::escrow::calculate_fee(amount, fee_rate);
+        prop_assert!(fee >= 0);
+    }
+
+    #[test]
+    fn calculate_fee_never_exceeds_amount(amount in 0i128..=MAX_PROPTEST_AMOUNT, fee_rate in 0u32..=10_000u32) {
+        let fee = crate::escrow::calculate_fee(amount, fee_rate);
+        prop_assert!(fee <= amount);
+    }
+
+    #[test]
+    fn calculate_fee_is_zero_when_fee_rate_is_zero(amount in 0i128..=MAX_PROPTEST_AMOUNT) {
+        let fee = crate::escrow::calculate_fee(amount, 0);
+        prop_assert_eq!(fee, 0);
+    }
 }
 
 #[test]
