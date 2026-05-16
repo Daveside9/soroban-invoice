@@ -1,6 +1,7 @@
 import React, { useEffect, useState, useCallback } from 'react';
 import type { ContractConfig, InvoiceSummary } from '../types';
 import { InvoiceStatus } from '../types';
+import type { NotificationTone } from '../hooks/useNotifications';
 import {
   getClientInvoices,
   getInvoice,
@@ -18,6 +19,7 @@ interface ClientViewProps {
   walletAddress: string;
   config: ContractConfig;
   onRefresh?: () => void;
+  onNotify?: (message: string, tone?: NotificationTone) => void;
 }
 
 type StatusFilter = 'all' | InvoiceStatus;
@@ -26,6 +28,7 @@ export const ClientView: React.FC<ClientViewProps> = ({
   walletAddress,
   config,
   onRefresh,
+  onNotify,
 }) => {
   const [summaries, setSummaries] = useState<InvoiceSummary[]>([]);
   const [loading, setLoading] = useState(false);
@@ -63,10 +66,12 @@ export const ClientView: React.FC<ClientViewProps> = ({
     return {
       onFund: async () => {
         await fundInvoice(config, walletAddress, id);
+        onNotify?.('Invoice funded successfully.', 'success');
         await refresh();
       },
       onApprove: async () => {
         await approveInvoice(config, walletAddress, id);
+        onNotify?.('Payment released successfully.', 'success');
         await refresh();
       },
       onCancel: async () => {
@@ -75,6 +80,7 @@ export const ClientView: React.FC<ClientViewProps> = ({
       },
       onRaiseDispute: async (reason: string) => {
         await raiseDispute(config, walletAddress, id, reason);
+        onNotify?.('Dispute raised.', 'warning');
         await refresh();
       },
       onResolveDispute: async (refundPct: number, resolution: string) => {
@@ -87,6 +93,7 @@ export const ClientView: React.FC<ClientViewProps> = ({
       },
       onApproveMilestone: async (index: number) => {
         await approveMilestone(config, walletAddress, id, index);
+        onNotify?.('Milestone payment released.', 'success');
         await refresh();
       },
     };
