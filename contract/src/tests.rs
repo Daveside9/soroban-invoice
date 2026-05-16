@@ -378,15 +378,18 @@ fn test_raise_and_resolve_dispute_full_refund() {
 
     let client_before = token_balance(&t, &t.client);
     let freelancer_before = token_balance(&t, &t.freelancer);
+    let fee_recipient_before = token_balance(&t, &t.fee_recipient);
 
     // 100% refund to client
     c.resolve_dispute(&id, &100u32, &String::from_str(&t.env, "Client wins"));
 
     let client_after = token_balance(&t, &t.client);
     let freelancer_after = token_balance(&t, &t.freelancer);
+    let fee_recipient_after = token_balance(&t, &t.fee_recipient);
 
     assert_eq!(client_after - client_before, total);
     assert_eq!(freelancer_after - freelancer_before, 0);
+    assert_eq!(fee_recipient_after - fee_recipient_before, 0);
     assert_eq!(c.get_invoice(&id).invoice.status, InvoiceStatus::Completed);
 
     let dispute = c.get_dispute(&id).unwrap();
@@ -418,12 +421,14 @@ fn test_raise_and_resolve_dispute_split() {
 
     let client_before = token_balance(&t, &t.client);
     let freelancer_before = token_balance(&t, &t.freelancer);
+    let fee_recipient_before = token_balance(&t, &t.fee_recipient);
 
     // 50% refund
     c.resolve_dispute(&id, &50u32, &String::from_str(&t.env, "Split decision"));
 
     let client_after = token_balance(&t, &t.client);
     let freelancer_after = token_balance(&t, &t.freelancer);
+    let fee_recipient_after = token_balance(&t, &t.fee_recipient);
 
     let expected_refund = total / 2;
     let expected_release = total - expected_refund;
@@ -432,6 +437,7 @@ fn test_raise_and_resolve_dispute_split() {
 
     assert_eq!(client_after - client_before, expected_refund);
     assert_eq!(freelancer_after - freelancer_before, net_to_freelancer);
+    assert_eq!(fee_recipient_after - fee_recipient_before, fee);
 }
 
 #[test]
@@ -456,16 +462,22 @@ fn test_raise_and_resolve_dispute_full_release() {
     c.start_work(&id);
     c.raise_dispute(&id, &String::from_str(&t.env, "Client refusing to pay"));
 
+    let client_before = token_balance(&t, &t.client);
     let freelancer_before = token_balance(&t, &t.freelancer);
+    let fee_recipient_before = token_balance(&t, &t.fee_recipient);
 
     // 0% refund — all to freelancer
     c.resolve_dispute(&id, &0u32, &String::from_str(&t.env, "Freelancer wins"));
 
+    let client_after = token_balance(&t, &t.client);
     let freelancer_after = token_balance(&t, &t.freelancer);
+    let fee_recipient_after = token_balance(&t, &t.fee_recipient);
     let fee = total * 50 / 10_000;
     let net = total - fee;
 
+    assert_eq!(client_after - client_before, 0);
     assert_eq!(freelancer_after - freelancer_before, net);
+    assert_eq!(fee_recipient_after - fee_recipient_before, fee);
 }
 
 #[test]
