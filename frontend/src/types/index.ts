@@ -75,6 +75,15 @@ export interface PlatformStats {
   disputedInvoices: number;
 }
 
+export interface TransactionHistoryEntry {
+  id: string;
+  date: string;
+  eventType: string;
+  invoiceId: bigint | null;
+  amount: bigint | null;
+  txHash: string;
+}
+
 // ── Wallet ────────────────────────────────────────────────────────────────────
 
 export interface WalletState {
