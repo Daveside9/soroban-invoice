@@ -31,6 +31,7 @@ export interface Invoice {
   token: string;
   title: string;
   description: string;
+  notes: string | null;
   totalAmount: bigint;
   fundedAmount: bigint;
   releasedAmount: bigint;
@@ -104,6 +105,7 @@ export interface CreateInvoiceForm {
   clientAddress: string;
   title: string;
   description: string;
+  notes: string;
   totalAmount: string;
   dueDate: string; // ISO date string
   milestones: MilestoneForm[];
