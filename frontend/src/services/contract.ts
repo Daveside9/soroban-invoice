@@ -18,10 +18,27 @@ import type {
   Dispute,
   PlatformStats,
   MilestoneForm,
+  InvoiceActivityEntry,
 } from '../types';
 import { InvoiceStatus } from '../types';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+const EVENT_TYPE_LABELS = {
+  inv_crtd: 'Invoice Created',
+  inv_fund: 'Invoice Funded',
+  wrk_strt: 'Work Started',
+  wrk_sub: 'Work Submitted',
+  ms_sub: 'Milestone Submitted',
+  inv_appr: 'Invoice Approved',
+  ms_appr: 'Milestone Approved',
+  dis_rsd: 'Dispute Raised',
+  dis_res: 'Dispute Resolved',
+  inv_cncl: 'Invoice Cancelled',
+  inv_rfnd: 'Invoice Refunded',
+} as const;
+
+type ContractEventType = keyof typeof EVENT_TYPE_LABELS;
 
 function getServer(config: ContractConfig): SorobanRpc.Server {
   return new SorobanRpc.Server(config.rpcUrl, { allowHttp: false });
@@ -35,7 +52,7 @@ async function buildAndSubmit(
   config: ContractConfig,
   walletAddress: string,
   operation: xdr.Operation
-): Promise<SorobanRpc.Api.GetTransactionResponse> {
+): Promise<SorobanRpc.Api.GetSuccessfulTransactionResponse> {
   const server = getServer(config);
   const account = await server.getAccount(walletAddress);
 
@@ -84,7 +101,7 @@ async function buildAndSubmit(
     throw new Error(`Transaction did not succeed: ${getResult.status}`);
   }
 
-  return getResult;
+  return getResult as SorobanRpc.Api.GetSuccessfulTransactionResponse;
 }
 
 async function simulateAndRead<T>(
@@ -95,7 +112,7 @@ async function simulateAndRead<T>(
   const server = getServer(config);
   // Use a dummy account for read-only simulations
   const dummyAccount = {
-    accountId: () => 'GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN',
+    accountId: () => 'GBCJDKDUWXTZTJBAOIIHIYCXFVXNJOFE7L62JIYPM3AHWSJPBLCBEPRS',
     sequenceNumber: () => '0',
     incrementSequenceNumber: () => {},
   };
@@ -211,6 +228,40 @@ function parsePlatformStats(val: xdr.ScVal): PlatformStats {
     activeInvoices: Number(native.active_invoices),
     completedInvoices: Number(native.completed_invoices),
     disputedInvoices: Number(native.disputed_invoices),
+  };
+}
+
+function getEventTypeLabel(eventType: string): string {
+  return EVENT_TYPE_LABELS[eventType as ContractEventType] ?? eventType;
+}
+
+function nativeActorAddress(value: unknown): string | null {
+  if (typeof value === 'string' && value.startsWith('G')) {
+    return value;
+  }
+
+  if (Array.isArray(value)) {
+    for (const entry of value) {
+      const actor = nativeActorAddress(entry);
+      if (actor) return actor;
+    }
+  }
+
+  return null;
+}
+
+function parseActivityEvent(event: SorobanRpc.Api.EventResponse): InvoiceActivityEntry {
+  const eventTypeNative = scValToNative(event.topic[0]);
+  const eventType =
+    typeof eventTypeNative === 'string'
+      ? eventTypeNative
+      : String(eventTypeNative ?? 'unknown');
+
+  return {
+    id: event.id,
+    timestamp: event.ledgerClosedAt,
+    eventType: getEventTypeLabel(eventType),
+    actorAddress: nativeActorAddress(scValToNative(event.value)),
   };
 }
 
@@ -452,6 +503,46 @@ export async function getPlatformStats(
   const contract = getContract(config);
   const op = contract.call('get_platform_stats');
   return simulateAndRead(config, op, parsePlatformStats);
+}
+
+export async function getInvoiceActivity(
+  config: ContractConfig,
+  invoiceId: bigint
+): Promise<InvoiceActivityEntry[]> {
+  if (!config.contractId) {
+    return [];
+  }
+
+  const server = getServer(config);
+  const latestLedger = await server.getLatestLedger();
+  const startLedger = Math.max(latestLedger.sequence - 100000, 1);
+  const invoiceTopic = nativeToScVal(invoiceId, { type: 'u64' }).toXDR('base64');
+  const topics = Object.keys(EVENT_TYPE_LABELS).map((eventType) => [
+    xdr.ScVal.scvSymbol(eventType).toXDR('base64'),
+    invoiceTopic,
+  ]);
+
+  const response = await server.getEvents({
+    startLedger,
+    limit: 100,
+    filters: [
+      {
+        type: 'contract',
+        contractIds: [config.contractId],
+        topics,
+      },
+    ],
+  });
+
+  return response.events
+    .filter((event) => event.inSuccessfulContractCall)
+    .map(parseActivityEvent)
+    .sort(
+      (a, b) =>
+        new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime() ||
+        b.id.localeCompare(a.id)
+    )
+    .slice(0, 10);
 }
 
 // ── Utility ───────────────────────────────────────────────────────────────────

@@ -168,6 +168,7 @@ export const ClientView: React.FC<ClientViewProps> = ({
               <InvoiceCard
                 key={summary.invoice.id.toString()}
                 summary={summary}
+                config={config}
                 walletAddress={walletAddress}
                 adminAddress={adminAddress}
                 {...handlers}
