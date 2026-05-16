@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { StrKey } from '@stellar/stellar-sdk';
 import { format, addDays } from 'date-fns';
 import type { CreateInvoiceForm as FormData, MilestoneForm } from '../types';
@@ -10,6 +10,14 @@ interface CreateInvoiceFormProps {
   defaultToken: string;
 }
 
+interface AddressBookEntry {
+  address: string;
+  nickname: string;
+}
+
+const ADDRESS_BOOK_KEY = 'soroban_invoice_client_address_book';
+const MAX_ADDRESS_BOOK_ENTRIES = 20;
+
 const emptyForm = (): FormData => ({
   clientAddress: '',
   title: '',
@@ -19,6 +27,30 @@ const emptyForm = (): FormData => ({
   milestones: [],
 });
 
+const loadAddressBook = (): AddressBookEntry[] => {
+  if (typeof window === 'undefined') return [];
+
+  try {
+    const raw = window.localStorage.getItem(ADDRESS_BOOK_KEY);
+    if (!raw) return [];
+
+    const parsed = JSON.parse(raw) as unknown;
+    if (!Array.isArray(parsed)) return [];
+
+    return parsed
+      .flatMap((item): AddressBookEntry[] => {
+        if (!item || typeof item !== 'object') return [];
+        const record = item as Record<string, unknown>;
+        const address = typeof record.address === 'string' ? record.address.trim() : '';
+        const nickname = typeof record.nickname === 'string' ? record.nickname.trim() : '';
+        return address && nickname ? [{ address, nickname }] : [];
+      })
+      .slice(0, MAX_ADDRESS_BOOK_ENTRIES);
+  } catch {
+    return [];
+  }
+};
+
 export const CreateInvoiceForm: React.FC<CreateInvoiceFormProps> = ({
   onSubmit,
   onCancel,
@@ -27,10 +59,72 @@ export const CreateInvoiceForm: React.FC<CreateInvoiceFormProps> = ({
   const [form, setForm] = useState<FormData>(emptyForm());
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Partial<Record<keyof FormData | 'milestones_sum', string>>>({});
+  const [addressBook, setAddressBook] = useState<AddressBookEntry[]>(loadAddressBook);
+  const [showAddressBookSettings, setShowAddressBookSettings] = useState(false);
+  const [addressBookForm, setAddressBookForm] = useState<AddressBookEntry>({
+    address: '',
+    nickname: '',
+  });
+  const [addressBookError, setAddressBookError] = useState<string | null>(null);
+  const [clientAddressFocused, setClientAddressFocused] = useState(false);
+
+  useEffect(() => {
+    window.localStorage.setItem(ADDRESS_BOOK_KEY, JSON.stringify(addressBook));
+  }, [addressBook]);
 
   const updateField = <K extends keyof FormData>(key: K, value: FormData[K]) => {
     setForm((prev) => ({ ...prev, [key]: value }));
     setErrors((prev) => ({ ...prev, [key]: undefined }));
+  };
+
+  const clientAddressQuery = form.clientAddress.trim().toLowerCase();
+  const filteredAddressBook = useMemo(
+    () =>
+      addressBook.filter((entry) => {
+        if (!clientAddressQuery) return false;
+        return (
+          entry.address.toLowerCase().includes(clientAddressQuery) ||
+          entry.nickname.toLowerCase().includes(clientAddressQuery)
+        );
+      }),
+    [addressBook, clientAddressQuery]
+  );
+
+  const selectAddressBookEntry = (entry: AddressBookEntry) => {
+    updateField('clientAddress', entry.address);
+    setClientAddressFocused(false);
+  };
+
+  const addAddressBookEntry = () => {
+    const address = addressBookForm.address.trim();
+    const nickname = addressBookForm.nickname.trim();
+
+    if (!nickname) {
+      setAddressBookError('Nickname is required');
+      return;
+    }
+
+    if (!StrKey.isValidEd25519PublicKey(address)) {
+      setAddressBookError('Enter a valid Stellar address');
+      return;
+    }
+
+    const existingIndex = addressBook.findIndex((entry) => entry.address === address);
+    if (existingIndex === -1 && addressBook.length >= MAX_ADDRESS_BOOK_ENTRIES) {
+      setAddressBookError('Address book limit reached');
+      return;
+    }
+
+    setAddressBook((prev) => {
+      const withoutCurrent = prev.filter((entry) => entry.address !== address);
+      return [{ address, nickname }, ...withoutCurrent].slice(0, MAX_ADDRESS_BOOK_ENTRIES);
+    });
+    setAddressBookForm({ address: '', nickname: '' });
+    setAddressBookError(null);
+  };
+
+  const removeAddressBookEntry = (address: string) => {
+    setAddressBook((prev) => prev.filter((entry) => entry.address !== address));
   };
 
   const addMilestone = () => {
@@ -191,20 +285,130 @@ export const CreateInvoiceForm: React.FC<CreateInvoiceFormProps> = ({
         <label htmlFor="client-address" className="form-label">
           Client Address <span aria-hidden="true">*</span>
         </label>
-        <input
-          id="client-address"
-          type="text"
-          className={`form-input form-input--mono ${errors.clientAddress ? 'form-input--error' : ''}`}
-          value={form.clientAddress}
-          onChange={(e) => updateField('clientAddress', e.target.value.trim())}
-          placeholder="G…"
-          required
-          aria-describedby={errors.clientAddress ? 'client-error' : undefined}
-        />
+        <div className="address-book-field">
+          <input
+            id="client-address"
+            type="text"
+            className={`form-input form-input--mono ${errors.clientAddress ? 'form-input--error' : ''}`}
+            value={form.clientAddress}
+            onChange={(e) => updateField('clientAddress', e.target.value.trim())}
+            onFocus={() => setClientAddressFocused(true)}
+            onBlur={() => setTimeout(() => setClientAddressFocused(false), 120)}
+            placeholder="G…"
+            required
+            aria-autocomplete="list"
+            aria-controls="client-address-book-options"
+            aria-expanded={clientAddressFocused && filteredAddressBook.length > 0}
+            aria-describedby={errors.clientAddress ? 'client-error' : undefined}
+          />
+          {clientAddressFocused && filteredAddressBook.length > 0 && (
+            <div
+              id="client-address-book-options"
+              className="address-book-dropdown"
+              role="listbox"
+              aria-label="Saved client addresses"
+            >
+              {filteredAddressBook.map((entry) => (
+                <button
+                  key={entry.address}
+                  type="button"
+                  className="address-book-option"
+                  onMouseDown={(e) => e.preventDefault()}
+                  onClick={() => selectAddressBookEntry(entry)}
+                  role="option"
+                >
+                  <span className="address-book-option__nickname">{entry.nickname}</span>
+                  <span className="address-book-option__address">{entry.address}</span>
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
         {errors.clientAddress && (
           <span id="client-error" className="form-error" role="alert">
             {errors.clientAddress}
           </span>
+        )}
+        <div className="address-book-actions">
+          <button
+            type="button"
+            className="btn-outline btn-sm"
+            onClick={() => setShowAddressBookSettings((prev) => !prev)}
+            aria-expanded={showAddressBookSettings}
+          >
+            Address book ({addressBook.length})
+          </button>
+        </div>
+        {showAddressBookSettings && (
+          <div className="address-book-panel">
+            <div className="address-book-panel__header">
+              <span className="form-label">Saved clients</span>
+              <span className="form-hint">
+                {addressBook.length}/{MAX_ADDRESS_BOOK_ENTRIES}
+              </span>
+            </div>
+            <div className="address-book-panel__form">
+              <input
+                type="text"
+                className="form-input"
+                value={addressBookForm.nickname}
+                onChange={(e) =>
+                  setAddressBookForm((prev) => ({
+                    ...prev,
+                    nickname: e.target.value,
+                  }))
+                }
+                placeholder="Nickname"
+                maxLength={40}
+                aria-label="Client nickname"
+              />
+              <input
+                type="text"
+                className="form-input form-input--mono"
+                value={addressBookForm.address}
+                onChange={(e) =>
+                  setAddressBookForm((prev) => ({
+                    ...prev,
+                    address: e.target.value.trim(),
+                  }))
+                }
+                placeholder="G…"
+                aria-label="Client address to save"
+              />
+              <button type="button" className="btn-secondary btn-sm" onClick={addAddressBookEntry}>
+                Save
+              </button>
+            </div>
+            {addressBookError && (
+              <span className="form-error" role="alert">
+                {addressBookError}
+              </span>
+            )}
+            {addressBook.length > 0 && (
+              <ul className="address-book-list" aria-label="Saved client addresses">
+                {addressBook.map((entry) => (
+                  <li key={entry.address} className="address-book-list__item">
+                    <button
+                      type="button"
+                      className="address-book-list__select"
+                      onClick={() => selectAddressBookEntry(entry)}
+                    >
+                      <span>{entry.nickname}</span>
+                      <span>{entry.address}</span>
+                    </button>
+                    <button
+                      type="button"
+                      className="btn-danger btn-sm btn-icon"
+                      onClick={() => removeAddressBookEntry(entry.address)}
+                      aria-label={`Remove ${entry.nickname}`}
+                    >
+                      ✕
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
         )}
       </div>
 
