@@ -2,6 +2,9 @@ use soroban_sdk::{contracttype, Address, Env, Vec};
 
 use crate::types::{Dispute, Invoice, Milestone};
 
+pub const LEDGERS_PER_DAY: u32 = 17_280;
+pub const INVOICE_TTL_THRESHOLD: u32 = 30 * LEDGERS_PER_DAY;
+
 #[contracttype]
 #[derive(Clone, Debug)]
 pub enum DataKey {
@@ -109,16 +112,40 @@ pub fn increment_invoice_count(env: &Env) -> u64 {
 
 // ── Invoice ───────────────────────────────────────────────────────────────────
 
-pub fn get_invoice(env: &Env, id: u64) -> Option<Invoice> {
+fn invoice_key(id: u64) -> DataKey {
+    DataKey::Invoice(id)
+}
+
+pub fn has_invoice(env: &Env, id: u64) -> bool {
+    env.storage().persistent().has(&invoice_key(id))
+}
+
+pub fn extend_invoice_storage_ttl(env: &Env, id: u64) {
+    let max_ttl = env.storage().max_ttl();
+    let threshold = if max_ttl > INVOICE_TTL_THRESHOLD {
+        INVOICE_TTL_THRESHOLD
+    } else {
+        max_ttl.saturating_sub(1)
+    };
+
     env.storage()
         .persistent()
-        .get(&DataKey::Invoice(id))
+        .extend_ttl(&invoice_key(id), threshold, max_ttl);
+}
+
+pub fn get_invoice(env: &Env, id: u64) -> Option<Invoice> {
+    if has_invoice(env, id) {
+        extend_invoice_storage_ttl(env, id);
+    }
+
+    env.storage().persistent().get(&invoice_key(id))
 }
 
 pub fn set_invoice(env: &Env, invoice: &Invoice) {
     env.storage()
         .persistent()
-        .set(&DataKey::Invoice(invoice.id), invoice);
+        .set(&invoice_key(invoice.id), invoice);
+    extend_invoice_storage_ttl(env, invoice.id);
 }
 
 // ── Milestone ─────────────────────────────────────────────────────────────────

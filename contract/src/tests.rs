@@ -148,6 +148,43 @@ fn test_create_invoice_no_milestones() {
 }
 
 #[test]
+fn test_extend_invoice_ttl_keeps_invoice_accessible() {
+    let t = setup();
+    init(&t);
+    let c = client_for(&t);
+
+    let milestones: Vec<MilestoneInput> = Vec::new(&t.env);
+    let id = c.create_invoice(
+        &t.client,
+        &t.token_id,
+        &String::from_str(&t.env, "Long Running Project"),
+        &String::from_str(&t.env, "Needs durable invoice storage"),
+        &1_000_0000000i128,
+        &future_due_date(&t),
+        &milestones,
+    );
+
+    t.env.ledger().with_mut(|ledger| {
+        ledger.sequence_number += ledger.min_persistent_entry_ttl + 1;
+    });
+
+    c.extend_invoice_ttl(&id);
+
+    let summary = c.get_invoice(&id);
+    assert_eq!(summary.invoice.id, id);
+}
+
+#[test]
+fn test_extend_invoice_ttl_missing_invoice_fails() {
+    let t = setup();
+    init(&t);
+    let c = client_for(&t);
+
+    let result = c.try_extend_invoice_ttl(&999u64);
+    assert_eq!(result, Err(Ok(InvoiceError::InvoiceNotFound)));
+}
+
+#[test]
 fn test_create_invoice_with_milestones() {
     let t = setup();
     init(&t);
