@@ -265,8 +265,17 @@ fn test_full_lifecycle_with_milestones() {
     init(&t);
     let c = client_for(&t);
 
+    assert_eq!(c.get_admin(), t.admin);
+    assert_eq!(c.get_token(), t.token_id);
+
     let total = 3_000_0000000i128;
-    let milestones = make_milestones(&t.env, &[1_000_0000000, 1_000_0000000, 1_000_0000000]);
+    let milestone_amount = 1_000_0000000i128;
+    let milestones = make_milestones(&t.env, &[milestone_amount, milestone_amount, milestone_amount]);
+
+    let client_before = token_balance(&t, &t.client);
+    let freelancer_before = token_balance(&t, &t.freelancer);
+    let fee_recipient_before = token_balance(&t, &t.fee_recipient);
+    let contract_before = token_balance(&t, &t.contract_id);
 
     let id = c.create_invoice(
         &t.client,
@@ -297,6 +306,19 @@ fn test_full_lifecycle_with_milestones() {
     let summary = c.get_invoice(&id);
     assert_eq!(summary.invoice.status, InvoiceStatus::Completed);
     assert_eq!(summary.invoice.released_amount, total);
+
+    let client_after = token_balance(&t, &t.client);
+    let freelancer_after = token_balance(&t, &t.freelancer);
+    let fee_recipient_after = token_balance(&t, &t.fee_recipient);
+    let contract_after = token_balance(&t, &t.contract_id);
+    let expected_fee_per_milestone = milestone_amount * 50 / 10_000;
+    let expected_total_fee = expected_fee_per_milestone * 3;
+    let expected_freelancer_net = total - expected_total_fee;
+
+    assert_eq!(client_before - client_after, total);
+    assert_eq!(freelancer_after - freelancer_before, expected_freelancer_net);
+    assert_eq!(fee_recipient_after - fee_recipient_before, expected_total_fee);
+    assert_eq!(contract_after, contract_before);
 }
 
 #[test]
