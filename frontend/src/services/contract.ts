@@ -18,10 +18,27 @@ import type {
   Dispute,
   PlatformStats,
   MilestoneForm,
+  TransactionHistoryEntry,
 } from '../types';
 import { InvoiceStatus } from '../types';
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
+
+const EVENT_TYPE_LABELS = {
+  inv_crtd: 'Invoice Created',
+  inv_fund: 'Invoice Funded',
+  wrk_strt: 'Work Started',
+  wrk_sub: 'Work Submitted',
+  ms_sub: 'Milestone Submitted',
+  inv_appr: 'Invoice Approved',
+  ms_appr: 'Milestone Approved',
+  dis_rsd: 'Dispute Raised',
+  dis_res: 'Dispute Resolved',
+  inv_cncl: 'Invoice Cancelled',
+  inv_rfnd: 'Invoice Refunded',
+} as const;
+
+type ContractEventType = keyof typeof EVENT_TYPE_LABELS;
 
 function getServer(config: ContractConfig): SorobanRpc.Server {
   return new SorobanRpc.Server(config.rpcUrl, { allowHttp: false });
@@ -35,7 +52,7 @@ async function buildAndSubmit(
   config: ContractConfig,
   walletAddress: string,
   operation: xdr.Operation
-): Promise<SorobanRpc.Api.GetTransactionResponse> {
+): Promise<SorobanRpc.Api.GetSuccessfulTransactionResponse> {
   const server = getServer(config);
   const account = await server.getAccount(walletAddress);
 
@@ -84,7 +101,7 @@ async function buildAndSubmit(
     throw new Error(`Transaction did not succeed: ${getResult.status}`);
   }
 
-  return getResult;
+  return getResult as SorobanRpc.Api.GetSuccessfulTransactionResponse;
 }
 
 async function simulateAndRead<T>(
@@ -95,7 +112,7 @@ async function simulateAndRead<T>(
   const server = getServer(config);
   // Use a dummy account for read-only simulations
   const dummyAccount = {
-    accountId: () => 'GAAZI4TCR3TY5OJHCTJC2A4QSY6CJWJH5IAJTGKIN2ER7LBNVKOCCWN',
+    accountId: () => 'GBCJDKDUWXTZTJBAOIIHIYCXFVXNJOFE7L62JIYPM3AHWSJPBLCBEPRS',
     sequenceNumber: () => '0',
     incrementSequenceNumber: () => {},
   };
@@ -212,6 +229,107 @@ function parsePlatformStats(val: xdr.ScVal): PlatformStats {
     completedInvoices: Number(native.completed_invoices),
     disputedInvoices: Number(native.disputed_invoices),
   };
+}
+
+function normalizeAddress(address: string): string {
+  return address.trim().toLowerCase();
+}
+
+function topicToNative(topic: xdr.ScVal | undefined): unknown {
+  return topic ? scValToNative(topic) : null;
+}
+
+function eventTypeFromTopic(topic: xdr.ScVal | undefined): string {
+  const native = topicToNative(topic);
+  return typeof native === 'string' ? native : String(native ?? 'unknown');
+}
+
+function getEventTypeLabel(eventType: string): string {
+  return EVENT_TYPE_LABELS[eventType as ContractEventType] ?? eventType;
+}
+
+function nativeToBigInt(value: unknown): bigint | null {
+  if (typeof value === 'bigint') return value;
+  if (typeof value === 'number' && Number.isInteger(value)) return BigInt(value);
+  if (typeof value === 'string' && /^-?\d+$/.test(value)) return BigInt(value);
+  return null;
+}
+
+function eventValueContainsAddress(value: unknown, address: string): boolean {
+  const target = normalizeAddress(address);
+
+  if (typeof value === 'string') {
+    return normalizeAddress(value) === target;
+  }
+
+  if (Array.isArray(value)) {
+    return value.some((entry) => eventValueContainsAddress(entry, address));
+  }
+
+  if (value && typeof value === 'object') {
+    return Object.values(value as Record<string, unknown>).some((entry) =>
+      eventValueContainsAddress(entry, address)
+    );
+  }
+
+  return false;
+}
+
+function invoiceIdFromEvent(event: SorobanRpc.Api.EventResponse): bigint | null {
+  return nativeToBigInt(topicToNative(event.topic[1]));
+}
+
+function extractEventAmount(eventType: string, value: xdr.ScVal): bigint | null {
+  const native = scValToNative(value);
+  const values = Array.isArray(native) ? native : [native];
+
+  switch (eventType) {
+    case 'inv_crtd':
+      return nativeToBigInt(values[2]);
+    case 'inv_fund':
+    case 'ms_appr':
+      return nativeToBigInt(values[1]);
+    case 'inv_appr':
+    case 'inv_rfnd':
+      return nativeToBigInt(values[0]);
+    default:
+      return null;
+  }
+}
+
+async function eventBelongsToAddress(
+  config: ContractConfig,
+  event: SorobanRpc.Api.EventResponse,
+  address: string,
+  invoiceCache: Map<string, Promise<InvoiceSummary>>
+): Promise<boolean> {
+  const valueNative = scValToNative(event.value);
+  if (eventValueContainsAddress(valueNative, address)) {
+    return true;
+  }
+
+  const invoiceId = invoiceIdFromEvent(event);
+  if (invoiceId === null) {
+    return false;
+  }
+
+  try {
+    const invoiceKey = invoiceId.toString();
+    let summaryPromise = invoiceCache.get(invoiceKey);
+    if (!summaryPromise) {
+      summaryPromise = getInvoice(config, invoiceId);
+      invoiceCache.set(invoiceKey, summaryPromise);
+    }
+
+    const summary = await summaryPromise;
+    const target = normalizeAddress(address);
+    return (
+      normalizeAddress(summary.invoice.freelancer) === target ||
+      normalizeAddress(summary.invoice.client) === target
+    );
+  } catch {
+    return false;
+  }
 }
 
 // ── Contract Calls ────────────────────────────────────────────────────────────
@@ -454,6 +572,87 @@ export async function getPlatformStats(
   return simulateAndRead(config, op, parsePlatformStats);
 }
 
+export async function getTransactionHistory(
+  config: ContractConfig,
+  address: string
+): Promise<TransactionHistoryEntry[]> {
+  if (!config.contractId) {
+    return [];
+  }
+
+  const server = getServer(config);
+  const latestLedger = await server.getLatestLedger();
+  const startLedger = Math.max(latestLedger.sequence - 100000, 1);
+  const topics = Object.keys(EVENT_TYPE_LABELS).map((eventType) => [
+    xdr.ScVal.scvSymbol(eventType).toXDR('base64'),
+    '*',
+  ]);
+
+  const filters: SorobanRpc.Api.EventFilter[] = [
+    {
+      type: 'contract',
+      contractIds: [config.contractId],
+      topics,
+    },
+  ];
+  const events: SorobanRpc.Api.EventResponse[] = [];
+  let cursor: string | undefined;
+
+  for (let page = 0; page < 5; page++) {
+    const response = await server.getEvents({
+      startLedger,
+      cursor,
+      limit: 100,
+      filters,
+    });
+
+    events.push(...response.events);
+    const lastEvent = response.events[response.events.length - 1];
+    if (!lastEvent || response.events.length < 100) {
+      break;
+    }
+    cursor = lastEvent.pagingToken;
+  }
+
+  const invoiceCache = new Map<string, Promise<InvoiceSummary>>();
+  const entries = await Promise.all(
+    events.map(async (event) => {
+      if (!event.inSuccessfulContractCall) {
+        return null;
+      }
+
+      const eventType = eventTypeFromTopic(event.topic[0]);
+      const belongsToWallet = await eventBelongsToAddress(
+        config,
+        event,
+        address,
+        invoiceCache
+      );
+      if (!belongsToWallet) {
+        return null;
+      }
+
+      return {
+        id: event.id,
+        date: event.ledgerClosedAt,
+        eventType: getEventTypeLabel(eventType),
+        invoiceId: invoiceIdFromEvent(event),
+        amount: extractEventAmount(eventType, event.value),
+        txHash: event.txHash,
+      };
+    })
+  );
+
+  return entries
+    .filter((entry): entry is TransactionHistoryEntry => entry !== null)
+    .sort(
+      (a, b) =>
+        new Date(b.date).getTime() - new Date(a.date).getTime() ||
+        b.id.localeCompare(a.id)
+    )
+    .slice(0, 20);
+}
+
 // ── Utility ───────────────────────────────────────────────────────────────────
 
 export function getContractConfig(): ContractConfig {
@@ -488,4 +687,13 @@ export function parseAmount(amount: string, decimals = 7): bigint {
 export function truncateAddress(address: string, chars = 6): string {
   if (address.length <= chars * 2 + 3) return address;
   return `${address.slice(0, chars)}...${address.slice(-chars)}`;
+}
+
+export function getStellarExpertTxUrl(
+  config: ContractConfig,
+  txHash: string
+): string {
+  const network =
+    config.networkPassphrase === Networks.PUBLIC ? 'public' : 'testnet';
+  return `https://stellar.expert/explorer/${network}/tx/${txHash}`;
 }

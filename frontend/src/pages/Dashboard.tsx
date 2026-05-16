@@ -9,6 +9,7 @@ import type { PlatformStats } from '../types';
 import { WalletButton } from '../components/WalletButton';
 import { FreelancerView } from './FreelancerView';
 import { ClientView } from './ClientView';
+import { TransactionHistoryPanel } from '../components/TransactionHistoryPanel';
 
 type Tab = 'freelancer' | 'client';
 
@@ -109,6 +110,8 @@ export const Dashboard: React.FC = () => {
         </section>
       ) : (
         <section className="dashboard__content">
+          <TransactionHistoryPanel config={config} walletAddress={address!} />
+
           {/* Tabs */}
           <div className="dashboard__tabs" role="tablist" aria-label="Invoice views">
             <button
