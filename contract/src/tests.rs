@@ -173,6 +173,41 @@ fn test_create_invoice_with_milestones() {
 }
 
 #[test]
+fn test_get_invoice_count_increments_after_each_create_invoice() {
+    let t = setup();
+    init(&t);
+    let c = client_for(&t);
+
+    let milestones: Vec<MilestoneInput> = Vec::new(&t.env);
+
+    assert_eq!(c.get_invoice_count(), 0u64);
+
+    let id1 = c.create_invoice(
+        &t.client,
+        &t.token_id,
+        &String::from_str(&t.env, "Invoice Count 1"),
+        &String::from_str(&t.env, "First invoice"),
+        &100_0000000i128,
+        &future_due_date(&t),
+        &milestones,
+    );
+    assert_eq!(id1, 1u64);
+    assert_eq!(c.get_invoice_count(), 1u64);
+
+    let id2 = c.create_invoice(
+        &t.client,
+        &t.token_id,
+        &String::from_str(&t.env, "Invoice Count 2"),
+        &String::from_str(&t.env, "Second invoice"),
+        &200_0000000i128,
+        &future_due_date(&t),
+        &milestones,
+    );
+    assert_eq!(id2, 2u64);
+    assert_eq!(c.get_invoice_count(), 2u64);
+}
+
+#[test]
 fn test_fund_invoice() {
     let t = setup();
     init(&t);

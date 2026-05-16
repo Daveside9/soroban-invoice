@@ -97,7 +97,7 @@ impl InvoiceContract {
     /// Return aggregate platform statistics.
     pub fn get_platform_stats(env: Env) -> Result<PlatformStats, InvoiceError> {
         Self::require_initialized(&env)?;
-        let total_invoices = get_invoice_count(&env);
+        let total_invoices = storage::get_invoice_count(&env);
         let mut total_funded: i128 = 0;
         let mut total_released: i128 = 0;
         let mut active_invoices: u32 = 0;
@@ -578,6 +578,11 @@ impl InvoiceContract {
     }
 
     // ── Queries ───────────────────────────────────────────────────────────────
+
+    pub fn get_invoice_count(env: Env) -> Result<u64, InvoiceError> {
+        Self::require_initialized(&env)?;
+        Ok(storage::get_invoice_count(&env))
+    }
 
     pub fn get_invoice(env: Env, invoice_id: u64) -> Result<InvoiceSummary, InvoiceError> {
         let invoice = Self::load_invoice(&env, invoice_id)?;
